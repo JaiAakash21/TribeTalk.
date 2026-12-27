@@ -1,5 +1,7 @@
 # TribeTalk (ट्राइबटॉक / ᱴᱨᱟᱭᱤᱵᱽᱴᱚᱠ)
 
+> **Verified Audit & Reproducible Evidence (2026-12-27):** See [`docs/DEMO_AND_EVIDENCE.md`](docs/DEMO_AND_EVIDENCE.md) for current verified build/test results (`78/78` JVM unit tests, `assembleDebug`), real offline `IndicTrans2` CPU measurements, architecture boundaries (where neural hooks are placeholders), and documentation drift corrections. Note: `tribetalk_screen.png` below is an earlier prototype screenshot, not a current measurement.
+
 **Offline-First Edge-AI Vernacular Pedagogy & Speech Translation Platform for Indigenous Primary Classrooms**  
 Bridging **Hindi (हिन्दी - Devanagari)** and **Santali (ᱥᱟᱱᱛᱟᱲᱤ - Ol Chiki)** for Foundational Stage Education.
 
