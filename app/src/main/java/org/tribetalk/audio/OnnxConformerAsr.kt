@@ -36,12 +36,30 @@ class OnnxConformerAsr(private val context: Context) {
         val candidates = listOf(
             File(context.getExternalFilesDir(null), "models/$subDir/$fileName"),
             File(context.getExternalFilesDir(null), "models/$fileName"),
-            File("/sdcard/Android/data/org.tribetalk/files/models/$subDir/$fileName"),
-            File("/sdcard/Android/data/org.tribetalk/files/models/$fileName"),
             File(context.filesDir, "models/$subDir/$fileName"),
             File(context.filesDir, "models/$fileName")
         )
         return candidates.firstOrNull { it.exists() && it.length() > 0 }
+    }
+
+    /**
+     * Checks whether ONNX model and vocabulary files exist on device without
+     * allocating any ONNX session memory.
+     */
+    fun hasModelFiles(isHindi: Boolean): Boolean {
+        return if (isHindi) {
+            val model = resolveModelFile("asr", "hindi_conformer.onnx")
+                ?: resolveModelFile("asr", "hindi_conformer_int8.onnx")
+                ?: resolveModelFile("asr", "hindi_conformer_mobile.onnx")
+            val vocab = resolveModelFile("asr", "hindi_vocab.txt")
+            model != null && vocab != null
+        } else {
+            val model = resolveModelFile("asr", "santali_conformer.onnx")
+                ?: resolveModelFile("asr", "santali_conformer_int8.onnx")
+                ?: resolveModelFile("asr", "santali_conformer_mobile.onnx")
+            val vocab = resolveModelFile("asr", "santali_vocab.txt")
+            model != null && vocab != null
+        }
     }
 
     private fun loadVocab(vocabFile: File, targetMap: MutableMap<Int, String>): Int {
