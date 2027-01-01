@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.tribetalk.core.TribeTalkTranslator
+import java.io.File
 import java.util.Locale
 
 /**
@@ -45,7 +46,8 @@ interface SpeechOutputController {
  */
 class TribeTalkTtsManager(
     context: Context,
-    private val santaliAssetProvider: SantaliAudioAssetProvider = LocalSantaliAudioAssetProvider(context.applicationContext)
+    private val santaliAssetProvider: SantaliAudioAssetProvider = LocalSantaliAudioAssetProvider(context.applicationContext),
+    private val recordedAudioStore: RecordedPhraseAudioStore = RecordedPhraseAudioStore(File(context.applicationContext.filesDir, "audio/sat"))
 ) : SpeechOutputController {
 
     companion object {
@@ -172,7 +174,7 @@ class TribeTalkTtsManager(
         return when (targetLang.lowercase()) {
             "hi" -> hindiCapability
             "sat" -> {
-                if (santaliAssetProvider.recordedPhraseCount() > 0) {
+                if (recordedAudioStore.count() > 0 || santaliAssetProvider.recordedPhraseCount() > 0) {
                     SpeechOutputCapability.LOCAL_AUDIO_ASSET
                 } else {
                     santaliTtsCapability
@@ -183,6 +185,10 @@ class TribeTalkTtsManager(
     }
 
     fun santaliRecordedAssetCount(): Int = santaliAssetProvider.recordedPhraseCount()
+
+    fun teacherRecordedCount(): Int = recordedAudioStore.count()
+
+    fun getRecordedAudioStore(): RecordedPhraseAudioStore = recordedAudioStore
 
     override fun speakWithStatus(
         text: String,
@@ -199,12 +205,17 @@ class TribeTalkTtsManager(
         }
 
         if (targetLang.equals("sat", ignoreCase = true)) {
-            // 1. Prefer genuine recorded Santali classroom phrase asset when available.
+            // 1. Prefer consented teacher-recorded local Santali phrase clip.
+            val recordedFile = recordedAudioStore.findFile(clean)
+            if (recordedFile != null) {
+                return playLocalFile(recordedFile, "Teacher-recorded Santali clip", onResult, onComplete)
+            }
+            // 2. Prefer genuine bundled Santali classroom phrase asset when available.
             val assetPath = santaliAssetProvider.findAssetPath(clean)
             if (assetPath != null) {
                 return playLocalAsset(assetPath, onResult, onComplete)
             }
-            // 2. Use native Android TTS ONLY if the device genuinely supports Santali.
+            // 3. Use native Android TTS ONLY if the device genuinely supports Santali.
             refreshLanguageCapabilities()
             val engine = tts
             if (isInitialized && engine != null && santaliTtsCapability == SpeechOutputCapability.AVAILABLE_OFFLINE) {
@@ -374,6 +385,52 @@ class TribeTalkTtsManager(
             currentCallback = null
             Log.w(TAG, "TTS playback error: ${e.message}")
             val res = SpeechPlaybackResult.Error("Playback error: ${e.message ?: "unknown"}")
+            onResult?.invoke(res)
+            onComplete?.invoke()
+            res
+        }
+    }
+
+    fun playLocalFile(
+        file: File,
+        label: String = "Local audio clip",
+        onResult: ((SpeechPlaybackResult) -> Unit)? = null,
+        onComplete: (() -> Unit)? = null
+    ): SpeechPlaybackResult {
+        stop()
+        if (!file.exists() || file.length() <= 0L) {
+            val err = SpeechPlaybackResult.Error("Audio clip file is missing or empty.")
+            onResult?.invoke(err)
+            onComplete?.invoke()
+            return err
+        }
+        return try {
+            val player = MediaPlayer()
+            mediaPlayer = player
+            player.setDataSource(file.absolutePath)
+            player.setOnCompletionListener {
+                _isSpeaking.value = false
+                it.release()
+                if (mediaPlayer === it) mediaPlayer = null
+                mainHandler.post { onComplete?.invoke() }
+            }
+            player.setOnErrorListener { mp, _, _ ->
+                _isSpeaking.value = false
+                mp.release()
+                if (mediaPlayer === mp) mediaPlayer = null
+                mainHandler.post { onComplete?.invoke() }
+                true
+            }
+            player.prepare()
+            _isSpeaking.value = true
+            player.start()
+            val res = SpeechPlaybackResult.Started(label, "Playing $label.")
+            onResult?.invoke(res)
+            res
+        } catch (e: Exception) {
+            _isSpeaking.value = false
+            Log.w(TAG, "Failed playing local audio file: ${e.message}")
+            val res = SpeechPlaybackResult.Error("Could not play local audio clip.")
             onResult?.invoke(res)
             onComplete?.invoke()
             res

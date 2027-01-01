@@ -28,9 +28,11 @@ import kotlinx.coroutines.launch
 import org.tribetalk.core.TranslationExchange
 import org.tribetalk.core.translation.EducationalCategory
 import org.tribetalk.core.translation.Language
+import org.tribetalk.core.translation.TextNormalizer
 import org.tribetalk.core.translation.TranslationEntry
 import org.tribetalk.core.translation.TranslationProvenance
 import org.tribetalk.core.translation.ValidationStatus
+import org.tribetalk.ui.components.RecordSantaliAudioDialog
 import org.tribetalk.ui.components.StudentDisplayDialog
 import org.tribetalk.ui.components.TeacherReviewDialog
 import org.tribetalk.ui.theme.*
@@ -50,6 +52,7 @@ fun TranslationMemoryScreen(
     val counts by viewModel.memoryCounts.collectAsState()
     val statusMessage by viewModel.statusMessage.collectAsState()
     val voiceDiagnostics by viewModel.voiceDiagnostics.collectAsState()
+    val recordedKeys by viewModel.recordedSantaliKeys.collectAsState()
 
     var subTab by remember { mutableIntStateOf(0) } // 0 = All Memory, 1 = Review Queue
     var searchQuery by remember { mutableStateOf("") }
@@ -58,6 +61,7 @@ fun TranslationMemoryScreen(
     var statusFilter by remember { mutableStateOf<ValidationStatus?>(null) }
 
     var editingEntry by remember { mutableStateOf<TranslationEntry?>(null) }
+    var recordingEntry by remember { mutableStateOf<TranslationEntry?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
     var studentViewExchange by remember { mutableStateOf<TranslationExchange?>(null) }
 
@@ -340,9 +344,14 @@ fun TranslationMemoryScreen(
                     items(filteredEntries, key = { it.id }) { entry ->
                         MemoryEntryCard(
                             entry = entry,
+                            hasAudioClip = entry.targetLanguage == Language.SANTALI &&
+                                recordedKeys.contains(TextNormalizer.normalizeKey(entry.targetText)),
                             onApprove = { viewModel.approveEntry(entry.id) },
                             onReject = { viewModel.rejectEntry(entry.id) },
                             onEdit = { editingEntry = entry },
+                            onRecordAudio = if (entry.targetLanguage == Language.SANTALI && entry.targetText.isNotBlank()) {
+                                { recordingEntry = entry }
+                            } else null,
                             onDelete = if (entry.isUserGenerated) {
                                 { viewModel.deleteUserEntry(entry.id) }
                             } else null,
@@ -409,14 +418,36 @@ fun TranslationMemoryScreen(
             onDismiss = { studentViewExchange = null }
         )
     }
+
+    recordingEntry?.let { entry ->
+        val hasClip = recordedKeys.contains(TextNormalizer.normalizeKey(entry.targetText))
+        RecordSantaliAudioDialog(
+            santaliText = entry.targetText,
+            hasExistingRecording = hasClip,
+            onPreviewFile = { file -> viewModel.previewAudioFile(file) },
+            onPreviewExisting = { viewModel.playSavedSantaliClip(entry.targetText) },
+            onSaveRecording = { tempFile, durMs, consent ->
+                viewModel.saveSantaliRecording(entry.targetText, tempFile, durMs, consent) { ok ->
+                    if (ok) recordingEntry = null
+                }
+            },
+            onDeleteExisting = {
+                viewModel.deleteSantaliRecording(entry.targetText)
+                recordingEntry = null
+            },
+            onDismiss = { recordingEntry = null }
+        )
+    }
 }
 
 @Composable
 private fun MemoryEntryCard(
     entry: TranslationEntry,
+    hasAudioClip: Boolean,
     onApprove: () -> Unit,
     onReject: () -> Unit,
     onEdit: () -> Unit,
+    onRecordAudio: (() -> Unit)?,
     onDelete: (() -> Unit)?,
     onStudentView: () -> Unit
 ) {
@@ -466,6 +497,17 @@ private fun MemoryEntryCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.SemiBold
                     )
+                    if (hasAudioClip) {
+                        Surface(shape = RoundedCornerShape(8.dp), color = EduPrimaryLight) {
+                            Text(
+                                text = "Audio",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = EduPrimaryDark,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                 }
                 Text(
                     text = entry.category.displayName,
@@ -544,6 +586,15 @@ private fun MemoryEntryCard(
                     Text("Edit", color = EduIndigoDark, style = MaterialTheme.typography.labelSmall)
                 }
                 Spacer(modifier = Modifier.weight(1f))
+                if (onRecordAudio != null) {
+                    IconButton(onClick = onRecordAudio, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            imageVector = if (hasAudioClip) Icons.Rounded.GraphicEq else Icons.Rounded.Mic,
+                            contentDescription = if (hasAudioClip) "Manage recorded Santali clip" else "Record Santali clip",
+                            tint = if (hasAudioClip) EduPrimaryDark else EduAmber
+                        )
+                    }
+                }
                 IconButton(onClick = onStudentView, modifier = Modifier.size(36.dp)) {
                     Icon(Icons.Rounded.Fullscreen, contentDescription = "Open Student View", tint = EduIndigoDark)
                 }

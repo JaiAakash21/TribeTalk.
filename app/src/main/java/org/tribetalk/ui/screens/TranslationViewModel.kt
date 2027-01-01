@@ -22,11 +22,13 @@ import org.tribetalk.core.TribeTalkTranslator
 import org.tribetalk.core.translation.CsvImportReport
 import org.tribetalk.core.translation.EducationalCategory
 import org.tribetalk.core.translation.Language
+import org.tribetalk.core.translation.TextNormalizer
 import org.tribetalk.core.translation.TranslationEntry
 import org.tribetalk.core.translation.TranslationMemoryCounts
 import org.tribetalk.core.translation.ValidationStatus
 import org.tribetalk.curriculum.ai.QwenLocalModel
 import org.tribetalk.ui.components.PipelineUiState
+import java.io.File
 
 class TranslationViewModel(application: Application) : AndroidViewModel(application) {
     companion object {
@@ -62,6 +64,9 @@ class TranslationViewModel(application: Application) : AndroidViewModel(applicat
 
     private val _memoryLoaded = MutableStateFlow(false)
     val memoryLoaded: StateFlow<Boolean> = _memoryLoaded.asStateFlow()
+
+    private val _recordedSantaliKeys = MutableStateFlow<Set<String>>(emptySet())
+    val recordedSantaliKeys: StateFlow<Set<String>> = _recordedSantaliKeys.asStateFlow()
 
     private val _voiceDiagnostics = MutableStateFlow(
         VoiceDiagnostics(
@@ -128,6 +133,7 @@ class TranslationViewModel(application: Application) : AndroidViewModel(applicat
             hindiTtsCapability = ttsManager.checkCapability("hi"),
             santaliTtsCapability = ttsManager.checkCapability("sat"),
             santaliRecordedAssetCount = ttsManager.santaliRecordedAssetCount(),
+            santaliTeacherRecordedCount = ttsManager.teacherRecordedCount(),
             isHindiOnnxAsrInstalled = onnxConformerAsr.hasModelFiles(isHindi = true),
             isSantaliOnnxAsrInstalled = onnxConformerAsr.hasModelFiles(isHindi = false),
             isIndicTrans2NmtInstalled = TribeTalkTranslator.isNeuralNmtModelInstalled(),
@@ -272,7 +278,81 @@ class TranslationViewModel(application: Application) : AndroidViewModel(applicat
         val repo = TribeTalkTranslator.getMemoryRepository() ?: return
         _memoryEntries.value = repo.getAllEntries()
         _memoryCounts.value = repo.counts()
+        _recordedSantaliKeys.value = ttsManager.getRecordedAudioStore().recordedKeys()
         _memoryLoaded.value = true
+    }
+
+    fun hasRecordedSantaliClip(santaliText: String): Boolean =
+        _recordedSantaliKeys.value.contains(TextNormalizer.normalizeKey(santaliText))
+
+    fun saveSantaliRecording(
+        santaliText: String,
+        tempFile: File,
+        durationMs: Long,
+        consentConfirmed: Boolean,
+        onDone: ((Boolean) -> Unit)? = null
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val res = ttsManager.getRecordedAudioStore().saveRecording(
+                santaliText = santaliText,
+                tempClipFile = tempFile,
+                durationMs = durationMs,
+                consentConfirmed = consentConfirmed
+            )
+            tempFile.delete()
+            if (res.isSuccess) {
+                _recordedSantaliKeys.value = ttsManager.getRecordedAudioStore().recordedKeys()
+                refreshDiagnosticsInternal()
+                session.setStatusMessage("Saved consented Santali phrase clip locally (never uploaded).")
+            } else {
+                session.setStatusMessage(res.exceptionOrNull()?.message ?: "Could not save recording.")
+            }
+            withContext(Dispatchers.Main) {
+                onDone?.invoke(res.isSuccess)
+            }
+        }
+    }
+
+    fun deleteSantaliRecording(santaliText: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (ttsManager.getRecordedAudioStore().deleteRecording(santaliText)) {
+                _recordedSantaliKeys.value = ttsManager.getRecordedAudioStore().recordedKeys()
+                refreshDiagnosticsInternal()
+                session.setStatusMessage("Deleted local Santali phrase recording.")
+            }
+        }
+    }
+
+    fun clearAllSantaliRecordings() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val removed = ttsManager.getRecordedAudioStore().clearAll()
+            _recordedSantaliKeys.value = emptySet()
+            refreshDiagnosticsInternal()
+            session.setStatusMessage("Cleared $removed local Santali recording(s).")
+        }
+    }
+
+    fun previewAudioFile(file: File) {
+        val result = ttsManager.playLocalFile(
+            file = file,
+            label = "Recording preview",
+            onComplete = { viewModelScope.launch(Dispatchers.Main) { session.onPlaybackCompleted() } }
+        )
+        session.onPlaybackResult(result)
+    }
+
+    fun playSavedSantaliClip(santaliText: String) {
+        val file = ttsManager.getRecordedAudioStore().findFile(santaliText)
+        if (file == null) {
+            session.setStatusMessage("No saved Santali clip found for this phrase.")
+            return
+        }
+        val result = ttsManager.playLocalFile(
+            file = file,
+            label = "Teacher-recorded Santali clip",
+            onComplete = { viewModelScope.launch(Dispatchers.Main) { session.onPlaybackCompleted() } }
+        )
+        session.onPlaybackResult(result)
     }
 
     fun saveMemoryEntry(

@@ -41,6 +41,7 @@ fun SettingsScreen(
     val statusMessage by viewModel.statusMessage.collectAsState()
 
     var showClearConfirm by remember { mutableStateOf(false) }
+    var showClearAudioConfirm by remember { mutableStateOf(false) }
 
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -197,7 +198,8 @@ fun SettingsScreen(
                     DiagnosticRow("Santali Speech Input", diagnostics.santaliAsrCapability.displayLabel)
                     DiagnosticRow("Hindi Speech Output (TTS)", diagnostics.hindiTtsCapability.displayLabel)
                     DiagnosticRow("Santali Speech Output (TTS)", diagnostics.santaliTtsCapability.displayLabel)
-                    DiagnosticRow("Santali Recorded Phrase Clips", "${diagnostics.santaliRecordedAssetCount} bundled")
+                    DiagnosticRow("Santali Bundled Asset Clips", "${diagnostics.santaliRecordedAssetCount} bundled")
+                    DiagnosticRow("Santali Teacher-Recorded Clips", "${diagnostics.santaliTeacherRecordedCount} saved locally")
                     DiagnosticRow("Physical 2 GB Tablet Verification", "Not verified in this build environment")
                 }
             }
@@ -278,6 +280,17 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Clear Teacher / Imported Entries (${counts.userGenerated})")
                     }
+                    OutlinedButton(
+                        onClick = { showClearAudioConfirm = true },
+                        enabled = diagnostics.santaliTeacherRecordedCount > 0,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = EduRose),
+                        border = BorderStroke(1.dp, EduRose.copy(alpha = 0.5f))
+                    ) {
+                        Icon(Icons.Rounded.MicOff, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Clear Local Santali Recordings (${diagnostics.santaliTeacherRecordedCount})")
+                    }
                 }
             }
 
@@ -329,6 +342,32 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showClearConfirm = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    if (showClearAudioConfirm) {
+        AlertDialog(
+            onDismissRequest = { showClearAudioConfirm = false },
+            title = { Text("Clear Local Recordings?") },
+            text = {
+                Text("This permanently deletes ${diagnostics.santaliTeacherRecordedCount} teacher-recorded Santali phrase clip(s) from this device.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.clearAllSantaliRecordings()
+                        showClearAudioConfirm = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = EduRose)
+                ) {
+                    Text("Delete Clips", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearAudioConfirm = false }) {
                     Text("Cancel")
                 }
             }

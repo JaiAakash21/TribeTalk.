@@ -110,6 +110,7 @@ data class VoiceDiagnostics(
     val hindiTtsCapability: SpeechOutputCapability,
     val santaliTtsCapability: SpeechOutputCapability,
     val santaliRecordedAssetCount: Int,
+    val santaliTeacherRecordedCount: Int = 0,
     val isHindiOnnxAsrInstalled: Boolean,
     val isSantaliOnnxAsrInstalled: Boolean,
     val isIndicTrans2NmtInstalled: Boolean,
