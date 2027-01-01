@@ -1,228 +1,168 @@
 # TribeTalk (ट्राइबटॉक / ᱴᱨᱟᱭᱤᱵᱽᱴᱚᱠ)
 
-**TribeTalk** is a production-grade, fully offline, bidirectional speech-to-speech translation system bridging **Hindi (हिन्दी - Devanagari)** and **Santali (ᱥᱟᱱᱛᱟᱲᱤ - Ol Chiki)**.
+**Offline-first Mother Tongue-Based Multilingual Education (MTB-MLE) classroom translation & FLN application for Hindi (`हिन्दी` / Devanagari) and Santali (`ᱥᱟᱱᱛᱟᱲᱤ` / Ol Chiki).**
 
-Engineered specifically for low-resource edge deployments (2–3 GB RAM, ARM64 Android tablets, CPU-first inference), TribeTalk ensures non-native language speaking teachers to have conversation and deliver FLN instructions to tribal students without requiring internet connectivity or cloud APIs.
+- **Team:** Alchemists
+- **Origin:** Smart India Hackathon (SIH) 2026
+- **Recorded Problem Statement:** **SIH26042** — *AI-Powered Vernacular Pedagogy and Real-Time Translation Tool for Mother Tongue-Based Primary Education* (verified from repository branch `origin/jk:README.md`; organization: **Government of Jharkhand**, theme: **Smart Education**, category: **Software**)
+- **Repository:** `https://github.com/jeshu05/TribeTalk.git` (referenced by `TribeTalk Repo Setup Guide.md` in `JaiAakash21/TribeTalk`)
 
----
-
-## System Architecture
-
-```
-                      [ Audio Input (16 kHz Float32 PCM) ]
-                                       │
-                                       ▼
-                       ┌───────────────────────────────┐
-                       │       ASR Engine (ONNX)       │
-                       │   IndicConformer CTC INT8     │
-                       │   • 80-ch Log-Mel Filterbank  │
-                       │   • Greedy CTC Blank Folding  │
-                       └───────────────┬───────────────┘
-                                       │ Source Text (Devanagari / Ol Chiki)
-                                       ▼
-                       ┌───────────────────────────────┐
-                       │      IndicTrans2 NMT INT8     │
-                       │   Encoder-Decoder + KV Cache  │
-                       │   • Script Normalization      │
-                       │   • Subword Tokenization      │
-                       └───────────────┬───────────────┘
-                                       │ Target Text (Ol Chiki / Devanagari)
-                                       ▼
-                       ┌───────────────────────────────┐
-                       │       TTS Engine (ONNX)       │
-                       │   • Santali: Vernacular Piper │
-                       │   • Hindi: MMS-TTS (VITS)     │
-                       └───────────────┬───────────────┘
-                                       │
-                                       ▼
-                      [ Audio Output (16 kHz Float32 PCM) ]
-```
+> [!IMPORTANT]
+> **Truthful Scope & Verification Notice**
+> - **Offline text translation MVP:** Implemented via curated phrase/lexicon rules and persistent, teacher-validated translation memory (`930` bundled baseline entries). It is **not** general-purpose neural translation unless optional external ONNX weights are installed on device.
+> - **Santali voice output:** **Not bundled / unavailable on standard Android TTS.** TribeTalk never disguises Hindi TTS as Santali speech. Ol Chiki text is shown as the explicit student-facing fallback, with an optional opt-in Hindi-voice phonetic hint clearly labeled as *NOT Santali*.
+> - **Optional ONNX models** (IndicConformer ASR, IndicTrans2 NMT, Qwen 2.5 0.5B SLM) are **not** included in this repository or APK.
+> - **Target hardware (2 GB RAM tablets / ≤ 3 s end-to-end latency):** **Not verified** on a physical Android device in this build environment.
 
 ---
 
-## Model Portfolio (100% Offline ONNX)
+## Implemented Features
 
-To satisfy the strict **≤ 950 MB native RAM budget** on edge tablets, all models have been consolidated into pure ONNX Runtime INT8 architectures:
-
-| Pipeline Stage | Language | Architecture | Source Model | Size | Quantization |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **ASR** | Hindi | IndicConformer CTC | `ai4bharat-indicconformer-hindi-onnx` | ~131 MB | INT8 Static |
-| **ASR** | Santali | IndicConformer CTC | `ai4bharat-indicconformer-santali-onnx` | ~131 MB | INT8 Static |
-| **NMT** | Hin ↔ Sat | IndicTrans2 Distilled (320M) | `indictrans2-indic-indic-dist-320M-ONNX-int8` | ~340 MB | INT8 (with past KV-cache) |
-| **TTS** | Santali | Vernacular Piper (VITS) | `Ashraf01k/vernacular-pedagogy-santhali` | ~60.5 MB | FP32 / INT8 ONNX |
-| **TTS** | Hindi | Meta MMS-TTS (VITS) | `Xenova/mms-tts-hin` | ~110 MB | INT8 / FP32 ONNX |
-| **SLM** | Multi | Qwen2.5-0.5B-Instruct | `onnx-community/Qwen2.5-0.5B-Instruct` | ~488 MB | INT8 / INT4 ONNX |
-
-### Memory Bounding: Sequential Leasing
-With the **Global Model Resource Manager** (`tribetalk/resource_manager.py` / `tribetalk-native/src/resource/resource_manager.cpp`), execution stages are strictly isolated:
-- **ASR active**: ~135 MB
-- **NMT active**: ~345 MB
-- **TTS active**: ~110 MB
-- **SLM active**: ~490 MB (or ~260 MB INT4)
-- **Peak RAM footprint**: **≤ 490 MB** (well below the system RAM ceiling via single-stage leasing).
-
----
-
-## 📥 Neural Model Downloads (Hugging Face)
-
-All pre-quantized production ONNX model binaries (~1.34 GB) are hosted on Hugging Face:  
-🔗 **[jeshu05/tribetalk-models](https://huggingface.co/jeshu05/tribetalk-models/blob/main/models.zip)**
-
-### 1-Step Automated Download (PC Staging)
-```bash
-python scripts/download_models.py
-```
-*Downloads `models.zip` directly from Hugging Face and unpacks all ASR, NMT, TTS, and Qwen SLM models into `staged_models/`.*
-
-### Deploy Directly to Connected Android Device
-```bash
-python scripts/migrate_models_to_android.py --download
-```
-*Auto-downloads missing models from Hugging Face, initializes app scoped storage, and deploys all weights directly to your phone via ADB.*
+1. **Offline Hindi ↔ Santali Classroom Translator (`Translate`)**
+   - Deterministic precedence: **Teacher Approved → Curated CSV Entry → Built-in Curated Phrase → Single-Word Curated Lexicon → Optional On-Device Neural NMT (if installed) → Community Corpus (`CC-BY-2.0-FR`, flagged for review) → Word-by-Word Heuristic Fallback (unknown words preserved verbatim) → Explicit Unsupported Result**.
+   - Transparent provenance badges, heuristic confidence labels (never fabricated percentages), unsupported-term chips, reverse-translation ambiguity notes, real `System.nanoTime()` latency display, and Unicode NFC normalization preserving Devanagari and Ol Chiki (`U+1C50`–`U+1C7F`).
+   - Fullscreen **Student View** (`StudentDisplayDialog`) for high-contrast, distraction-free classroom display on phones and tablets.
+   - Always-accessible text input bar with Clear button and curated classroom quick prompts.
+2. **Translation Memory & Teacher Review (`Memory`)**
+   - RFC-4180 CSV-backed persistence (`filesDir/translation_memory/teacher_memory.csv`) with atomic temp-file-then-rename writes.
+   - Separate **All Phrases** and **Review Queue** sub-tabs, search, direction/category/status filters, add/edit/approve/reject/delete workflows, and blank/length validation.
+   - Local SAF CSV **Import** (with schema, size, row, duplicate, and language validation; imports default to pending review) and **Export**.
+   - Honest disclosure: Teacher Review is a **local classroom workflow without login or RBAC**.
+3. **Truthful Speech Input & Output (`Settings` Diagnostics)**
+   - Microphone permission (`RECORD_AUDIO`) is requested **only on tap**, never at launch.
+   - Speech input checks on-device IndicConformer ONNX files first, then falls back to Android `SpeechRecognizer` for Hindi (preferring `createOnDeviceSpeechRecognizer` on API 31+ when available; otherwise truthfully reporting that offline recognition is not guaranteed).
+   - Recognized speech is shown in an **editable review box** before translating.
+   - Hindi TTS verifies `hi-IN` availability via `isLanguageAvailable` before playing (no silent fallback to default locale).
+   - Santali playback checks bundled recorded phrase audio (`assets/audio/sat/manifest.json`, currently `0` recordings) and native Android `sat`/`sat-IN` TTS; otherwise displays an explicit unavailable message and Ol Chiki text fallback.
+4. **NIPUN Bharat FLN Flashcards & NCERT Worksheets (`Cards`, `Sheets`)**
+   - `103` `FlnCard` definitions across literacy & numeracy categories with `82` SVG files (`80` indexed in `manifest.json`) and `61` WebP legacy images.
+   - Interactive explore, hands-on, and quiz modes.
+   - `2`-page A4 bilingual vector PDF export (`WorksheetPdfExporter`) using Android `PdfDocument` and `FileProvider`.
+   - Deterministic activity planner works offline without Qwen 0.5B weights.
+5. **Settings & Offline Diagnostics (`Settings`)**
+   - Live status checks for optional ONNX models, speech recognition, Hindi/Santali TTS, dataset counts & license attribution, CSV import/export, clearing teacher-added entries, privacy disclosures, and app version.
 
 ---
 
-## Codebase Layout
+## Supported Languages & Extensibility
 
-```
+| Language | Code | Script | Text Translation | Speech Input | Speech Output | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Hindi** | `hi` | Devanagari | Implemented | On-device ONNX (if installed) or Android `SpeechRecognizer` | Android TTS (`hi-IN`, when installed) | **Implemented** |
+| **Santali** | `sat` | Ol Chiki | Implemented (curated/corpus/heuristic scope) | Requires optional Santali ONNX model (not bundled) | **Unavailable** unless native voice or recorded clips installed | **Text Implemented / Audio Blocked** |
+| **Ho** | `hoc` | Warang Citi | Architecture enum only | Not implemented | Not implemented | **Planned (Not Implemented)** |
+| **Mundari** | `unr` | Devanagari / Mundari Bani | Architecture enum only | Not implemented | Not implemented | **Planned (Not Implemented)** |
+
+---
+
+## Tech Stack & Repository Layout
+
+- **Android App (`:app`):** Kotlin `2.0.21`, Jetpack Compose (BOM `2024.10.00`), Material 3, Android Gradle Plugin `8.5.2`, Gradle `8.14.3`, `minSdk 26`, `compileSdk 34`, `targetSdk 34`, JVM target `17` (built with JDK `21.0.10`), ONNX Runtime Android `1.18.0`, Coil `2.6.0` + `androidsvg-aar:1.4`.
+- **No `INTERNET` permission**, `allowBackup="false"`, no `usesCleartextTraffic`.
+- **Optional Python reference layer (`tribetalk/`, `tests/`, `scripts/`):** Requires Python dependencies from `requirements.txt` (including `pyarrow`).
+- **Optional C++17 native stubs (`tribetalk-native/`):** Intentionally **not** linked into the APK; engines are stubs without ONNX Runtime linked.
+
+```text
 TribeTalk/
-├── tribetalk/                  # Pure Python Reference & Verification Layer
-│   ├── asr/
-│   │   ├── common/             # Audio preprocessing, interfaces, types
-│   │   ├── hindi/              # Hindi NeMo baseline
-│   │   ├── santali/            # Santali Whisper baseline
-│   │   └── onnx/               # IndicConformer ONNX pure runtime (production)
-│   ├── translation/
-│   │   ├── common/             # Translation interfaces & types
-│   │   ├── indictrans/         # IndicTrans2 ONNX INT8 engine
-│   │   └── normalization.py    # Indic script & Ol Chiki normalizer
-│   ├── tts/
-│   │   ├── common/             # Speech synthesis interfaces & types
-│   │   ├── hindi/              # Meta MMS-TTS ONNX engine
-│   │   └── santali/            # Vernacular Piper Santali ONNX engine
-│   ├── pipeline/
-│   │   ├── orchestrator.py     # End-to-end bidirectional state machine
-│   │   └── types.py            # Pipeline data classes & lifecycle events
-│   └── resource_manager.py     # Thread-safe sequential memory manager
-│
-├── tribetalk-native/           # High-Performance C++17 Android Native Core
-│   ├── CMakeLists.txt          # Modern CMake build configuration
-│   ├── include/tribetalk/
-│   │   ├── audio/              # Audio buffer & 80-ch log-mel filterbank
-│   │   ├── asr/                # C++ ASR inference engine
-│   │   ├── translation/        # C++ IndicTrans2 inference engine
-│   │   ├── tts/                # C++ TTS synthesis engine
-│   │   ├── resource/           # C++ thread-safe resource manager
-│   │   └── pipeline/           # C++ pipeline orchestrator & state machine
-│   ├── src/                    # Implementation files
-│   └── jni/
-│       └── tribetalk_jni.cpp   # JNI bridge for Android app integration
-│
-├── app/                        # Android Jetpack Compose Application
-│   ├── src/main/java/org/tribetalk/
-│   │   ├── audio/              # OnnxConformer ASR, AudioRecorder & TTS Manager
-│   │   ├── core/               # NativePipeline, NmtEngine, MemoryGovernor
-│   │   │   └── memory/         # Sequential single-model leasing for 2GB tablets
-│   │   ├── curriculum/         # FLN curriculum generator & Qwen 0.5B ONNX SLM
-│   │   ├── fln/                # Flashcards, image loader & PDF worksheet exporter
-│   │   └── ui/                 # Modern Jetpack Compose UI (Screens, Theme, Components)
-│   └── build.gradle.kts        # Modern Android Gradle build configuration
-│
-├── tests/                      # 121 Comprehensive Unit & Integration Tests
-│   ├── asr/                    # 48 tests (audio, CTC, ONNX, normalization)
-│   ├── translation/            # 28 tests (IndicTrans2, KV-cache, scripts)
-│   ├── tts/                    # 27 tests (MMS, Piper, character mapping)
-│   └── pipeline/               # 18 tests (E2E speech-to-speech, memory manager)
-│
-├── scripts/                    # Quantization, staging, and model evaluation utilities
-│   ├── run_phase2_asr.py       # ASR quantization and evaluation harness
-│   ├── run_phase2_qwen.py      # Qwen 0.5B INT8 SLM export and benchmark
-│   ├── run_phase3_nmt.py       # IndicTrans2 INT8 quantization and testing
-│   ├── quantize_models.py      # Automated INT8 dynamic quantization
-│   └── migrate_models_to_android.py # Automated ADB model deployment to device
-│
-├── SETUP_GUIDE.md              # Complete Android Studio & on-device model setup guide
-├── ENGINEERING.md              # Detailed low-level engineering specification
-├── APP_AND_AI_STACK.md         # Full architecture and model stack documentation
-├── requirements.txt            # Python PC staging dependencies
-└── README.md                   # System documentation
+├── app/src/main/assets/
+│   ├── audio/sat/manifest.json              # Empty truthful manifest (0 bundled recordings)
+│   ├── flashcards/                          # 61 WebP flashcard images
+│   ├── fln_svg_corpus/                      # 82 SVG files (80 manifest entries)
+│   └── translation_memory/curated_hi_sat.csv # 930 provenance-tracked entries
+├── app/src/main/java/org/tribetalk/
+│   ├── audio/                               # SpeechModels, SpeechInputController, OnnxConformerAsr, TribeTalkTtsManager, AudioRecorder
+│   ├── core/
+│   │   ├── translation/                     # TranslationModels, TextNormalizer, TranslationMemoryRepository, OfflineTranslationEngine
+│   │   ├── memory/                          # MemoryGovernor, MemoryHud
+│   │   ├── orchestration/                   # ResourceOrchestrator
+│   │   ├── NativePipeline.kt                # Optional JNI bridge (fails gracefully without .so)
+│   │   ├── NmtEngine.kt                     # Optional IndicTrans2 ONNX wrapper
+│   │   ├── TribeTalkNeuralTranslator.kt     # Curated phrase/lexicon source + optional NMT wrapper
+│   │   └── TribeTalkTranslator.kt           # Backward-compatible facade + LRU cache
+│   ├── curriculum/                          # ActivitySpec, QwenLocalModel (optional), deterministic planner & validators
+│   ├── fln/                                 # FLN models, 103-card repo, ActivityIR, PDF worksheet exporter
+│   └── ui/                                  # Compose theme (Deep Indigo, Teal, Amber), screens, components
+├── app/src/test/java/org/tribetalk/         # JVM unit test suite
+├── models/                                  # Config/tokenizer JSONs for Qwen only; no .onnx weights bundled
+├── scripts/                                 # External model download/quantization/ADB push utilities
+├── tribetalk/ & tests/                      # Python reference pipeline & pytest suite
+└── tribetalk-native/                        # Unlinked C++17 stub core
 ```
 
 ---
 
-## Android Application & NIPUN Bharat FLN Suite
+## Build, Test & APK Instructions (Windows PowerShell)
 
-TribeTalk features a production-ready Android application built with **Jetpack Compose** and **Material 3**:
+```powershell
+# Set Android SDK path if ANDROID_HOME is not globally configured
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
 
-1. **Bidirectional Voice Bridge (Hindi ↔ Santali)**:
-   - On-device speech recognition via **IndicConformer CTC INT8**.
-   - Offline neural machine translation via **IndicTrans2 INT8**.
-   - Natural voice speech synthesis with authentic Ol Chiki phonetic pronunciation and Hindi TTS.
-2. **NIPUN Bharat Foundational Literacy & Numeracy (FLN)**:
-   - Authentic NCERT CNCL bilingual worksheets covering Balvatika to Grade 3.
-   - Dual-sheet PDF export with dedicated Answer Keys for educators.
-   - 8 worksheet modalities: Letter Tracing, Sound Matching, Word Search, Fill in the Blanks, Math Numeracy, and Story Comprehension.
-3. **Interactive 3D Flashcards**:
-   - Kid-friendly cartoon vector illustrations with touch-flip animations.
-   - Bilingual display (Hindi Devanagari + Santali Ol Chiki) with one-tap phonetic audio pronunciation.
-4. **On-Device SLM Generative Overhaul**:
-   - Local on-device Small Language Model (**Qwen 0.5B INT8 ONNX**) for generating contextual rural classroom exercises without internet connectivity.
-5. **MemoryGovernor for 2GB Edge Tablets**:
-   - Enforces sequential single-stage residency (`ASR` → `NMT` → `SLM` → `TTS`).
-   - Evicts inactive model sessions automatically, maintaining heap footprint well within budget on budget rural classroom devices.
+# Verify Gradle version
+.\gradlew.bat --version
 
-For step-by-step instructions on setting up Android Studio, building the APK, and deploying neural model assets to your physical device or emulator, refer to **[SETUP_GUIDE.md](SETUP_GUIDE.md)**.
+# Run JVM unit tests, assemble debug APK, and run Android Lint
+.\gradlew.bat --no-daemon "-Pkotlin.compiler.execution.strategy=in-process" testDebugUnitTest assembleDebug lintDebug
+```
+
+Debug APK output: `app/build/outputs/apk/debug/app-debug.apk`.  
+Install on a connected physical Android device (API 26+):
+```powershell
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+See **[SETUP_GUIDE.md](SETUP_GUIDE.md)** for full physical-device verification steps and optional external model installation.
 
 ---
 
-## Quick Start
+## Dataset Summary & Attribution
 
-### 1. Android Development Setup
-Refer to the dedicated **[SETUP_GUIDE.md](SETUP_GUIDE.md)** for Android Studio configuration, Gradle build instructions, and automated model deployment via ADB.
+`app/src/main/assets/translation_memory/curated_hi_sat.csv` contains **930 unique entries** (`910` Hindi → Santali, `20` Santali → Hindi; `0` teacher-approved by default):
 
-To compile the Android debug APK from the command line:
-```bash
-./gradlew assembleDebug
-```
+| Provenance | License | Total | `CURATED` | `PENDING_REVIEW` | `NEEDS_REVIEW` |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| `CURATED_PHRASE` (main branch) | `APACHE-2.0` | 56 | 49 | 0 | 7 |
+| `CURATED_SEED` (`origin/jk-branch` seed 61) | `APACHE-2.0` | 57 | 47 | 0 | 10 |
+| `COMMUNITY_CORPUS` (Tatoeba direct links) | `CC-BY-2.0-FR` | 817 | 0 | 802 | 15 |
+| **Total** | | **930** | **96** | **802** | **32** |
 
-To run Android unit tests:
-```bash
-./gradlew testDebugUnitTest
-```
-
-### 2. Python Environment Setup
-Ensure Python 3.10+ is installed:
-```bash
-python -m venv .venv
-# On Windows:
-.venv\Scripts\activate
-# On Linux/macOS:
-source .venv/bin/activate
-
-pip install -r requirements.txt
-```
-
-### 3. Running Test Suite
-Execute the full 121-test verification suite:
-```bash
-pytest tests/ -v
-```
-
-### 4. Building the Native C++ Engine (Desktop)
-```bash
-mkdir tribetalk-native/build
-cmake -B tribetalk-native/build -S tribetalk-native
-cmake --build tribetalk-native/build --config Release
-```
+- **Tatoeba Attribution:** Community parallel sentences sourced from [Tatoeba](https://tatoeba.org) are licensed under **CC-BY-2.0-FR**, with exact `hin:...|sat:...` pair IDs preserved in the `source_id` column.
+- **FLN Vocabulary Gaps:** `ATTENDANCE` and `ENCOURAGEMENT` currently have `0` entries in `curated_hi_sat.csv`, and `COLOURS_SHAPES` has `2` entries.
+- **Native Speaker Certification:** No entries in the bundled baseline have external certified fluent-speaker validation. Review flags (`NEEDS_REVIEW`) identify ASCII hyphens in Santali (potential Ol Chiki Phaarkaa `ᱼ` candidates) and borderline length ratios.
 
 ---
 
-## Benchmark Verification
-Evaluation runs verify bidirectional conversion across gold audio benchmarks from `tribe-evaluation/`:
-- **IndicVoices Hindi Test Audio** $\to$ Hindi ASR $\to$ IndicTrans2 $\to$ Santali Piper TTS.
-- **IndicVoices Santali Test Audio** $\to$ Santali ASR $\to$ IndicTrans2 $\to$ Hindi MMS-TTS.
+## Reproducible Classroom Demonstration Flow
+
+Using phrases verified to exist in `curated_hi_sat.csv`:
+
+1. **Explain the language barrier:** Hindi-speaking primary teachers communicating with Santali-speaking learners (SIH26042).
+2. **Offline Hindi → Santali translation:** Enable airplane mode, open **Translate**, and tap or type `किताब निकालो` (expected curated output: `ᱯᱩᱛᱷᱤ ᱩᱰᱩᱠ ᱢᱮ`, `CURATED_PHRASE`). Try `घेरे में बैठो` and `ध्यान से सुनो`.
+3. **Supported Santali → Hindi reverse translation:** Tap the swap button and translate `ᱡᱚᱦᱟᱨ` → `नमस्ते`. Also try a single ambiguous word such as `ᱫᱟᱜ` to show the ambiguity warning (`पानी` / `बारिश`).
+4. **Unsupported phrase handling:** Translate `क्वांटम यांत्रिकी` to verify TribeTalk returns an explicit **Unsupported** card instead of fabricating a transliteration.
+5. **Teacher correction & approval:** Tap **Add Translation** / **Review / Edit**, enter a translation, tap **Approve**, and verify the card badge updates to **Teacher Approved**.
+6. **Persistence across restart:** Close and reopen the app, re-translate the same phrase, and verify it resolves from **Teacher Approved** memory offline. Check **Memory → Review Queue** to inspect pending Tatoeba/flagged rows.
+7. **Student View:** Tap **Student** on a translation card to display large, distraction-free Ol Chiki text.
+8. **Voice & honest limitations:** Open **Settings** to inspect live speech recognition and TTS availability. If no Santali voice/recording pack is installed, confirm that tapping playback reports Santali audio unavailable and retains Ol Chiki text as the fallback.
 
 ---
 
-## License
-TribeTalk is distributed under the Apache-2.0 License.
+## Privacy & Security
+
+- No `INTERNET` permission in `AndroidManifest.xml`; core workflows operate completely offline.
+- `android:allowBackup="false"` and no cleartext HTTP configuration.
+- `RECORD_AUDIO` requested only when the teacher taps the microphone; audio is never recorded in the background or persisted to disk.
+- If the device uses Android's network-backed system `SpeechRecognizer` (because no offline Hindi voice pack or ONNX model is installed), Android itself may transmit audio to the system recognition provider.
+- Teacher Review mode has no authentication or RBAC — it is a local device workflow.
+- **License file note:** While existing docs state Apache-2.0, no standalone root `LICENSE` file is currently present in this repository.
+
+---
+
+## Future Work
+
+- Physical-device benchmarking and Ol Chiki glyph verification on a `2 GB` RAM Android tablet.
+- Consented human-recorded Santali classroom phrase audio pack populated into `assets/audio/sat/` and `manifest.json`.
+- Fluent Santali educator review of the `32` `NEEDS_REVIEW` and `802` `PENDING_REVIEW` entries, plus filling `ATTENDANCE`, `ENCOURAGEMENT`, and `COLOURS_SHAPES` gaps.
+- Re-evaluating optional lightweight on-device ASR/NMT/TTS models only after measuring real target-hardware RAM and latency.
+- Implementing datasets, script fonts, and tests for **Ho** (`hoc`) and **Mundari** (`unr`).
+- Adding a root `LICENSE` file and reconciling `fln_svg_corpus` licensing metadata (`Open Source / CC0` vs `OpenMoji CC BY-SA 4.0`).
