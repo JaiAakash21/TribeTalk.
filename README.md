@@ -33,7 +33,7 @@
    - Speech input checks on-device IndicConformer ONNX files first, then falls back to Android `SpeechRecognizer` for Hindi (preferring `createOnDeviceSpeechRecognizer` on API 31+ when available; otherwise truthfully reporting that offline recognition is not guaranteed).
    - Recognized speech is shown in an **editable review box** before translating.
    - Hindi TTS verifies `hi-IN` availability via `isLanguageAvailable` before playing (no silent fallback to default locale).
-   - Santali playback checks bundled recorded phrase audio (`assets/audio/sat/manifest.json`, currently `0` recordings) and native Android `sat`/`sat-IN` TTS; otherwise displays an explicit unavailable message and Ol Chiki text fallback.
+   - Santali playback checks **(1) consented local teacher-recorded clips** (`filesDir/audio/sat/`, max 15 s, recorded on tap from **Memory** with explicit consent confirmation and never uploaded), **(2) bundled recorded phrase assets** (`assets/audio/sat/manifest.json`, currently `0` recordings), and **(3) native Android `sat`/`sat-IN` TTS**; otherwise displays an explicit unavailable message and Ol Chiki text fallback.
 4. **NIPUN Bharat FLN Flashcards & NCERT Worksheets (`Cards`, `Sheets`)**
    - `103` `FlnCard` definitions across literacy & numeracy categories with `82` SVG files (`80` indexed in `manifest.json`) and `61` WebP legacy images.
    - Interactive explore, hands-on, and quiz modes.
@@ -101,8 +101,11 @@ $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
 # Verify Gradle version
 .\gradlew.bat --version
 
-# Run JVM unit tests, assemble debug APK, and run Android Lint
-.\gradlew.bat --no-daemon "-Pkotlin.compiler.execution.strategy=in-process" testDebugUnitTest assembleDebug lintDebug
+# Run JVM unit tests, compile Android UI instrumentation tests, assemble debug APK, and run Android Lint
+.\gradlew.bat --no-daemon "-Pkotlin.compiler.execution.strategy=in-process" testDebugUnitTest compileDebugAndroidTestKotlin assembleDebug lintDebug
+
+# Optional: build smaller per-ABI APKs (arm64-v8a, armeabi-v7a, x86_64) plus universal APK
+.\gradlew.bat --no-daemon "-Pkotlin.compiler.execution.strategy=in-process" -PsplitAbis=true assembleDebug
 ```
 
 Debug APK output: `app/build/outputs/apk/debug/app-debug.apk`.  
@@ -111,7 +114,7 @@ Install on a connected physical Android device (API 26+):
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-See **[SETUP_GUIDE.md](SETUP_GUIDE.md)** for full physical-device verification steps and optional external model installation.
+See **[SETUP_GUIDE.md](SETUP_GUIDE.md)** for full physical-device verification steps, **[docs/DATASET_AND_LICENSES.md](docs/DATASET_AND_LICENSES.md)** for dataset integrity & SVG/dependency license audit, and **[docs/MODEL_FEASIBILITY.md](docs/MODEL_FEASIBILITY.md)** for APK size breakdown & neural model feasibility.
 
 ---
 
