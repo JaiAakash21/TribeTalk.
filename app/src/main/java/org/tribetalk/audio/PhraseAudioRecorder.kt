@@ -15,6 +15,21 @@ class PhraseAudioRecorder(private val context: Context) {
         private const val TAG = "PhraseAudioRecorder"
         private const val SAMPLE_RATE = 16000
         private const val BIT_RATE = 32000 // ~60 KB per 15s clip
+
+        /**
+         * Deletes any orphaned draft recording left behind if the app was killed mid-recording.
+         */
+        fun cleanupStaleDrafts(context: Context): Int {
+            val cacheDir = File(context.cacheDir, "phrase_rec")
+            if (!cacheDir.exists()) return 0
+            var removed = 0
+            cacheDir.listFiles()?.forEach { file ->
+                if (file.isFile && file.name.startsWith("draft_") && file.delete()) {
+                    removed++
+                }
+            }
+            return removed
+        }
     }
 
     private var recorder: MediaRecorder? = null

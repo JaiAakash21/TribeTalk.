@@ -715,7 +715,7 @@ fun HandsOnManipulativeCard(
 
 @Composable
 private fun InteractiveTapCounter(targetCount: Int) {
-    var tappedCount by remember(targetCount) { mutableStateOf(0) }
+    var tappedCount by remember(targetCount) { mutableIntStateOf(0) }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,

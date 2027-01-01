@@ -47,6 +47,11 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // Clean up any orphaned mid-recording draft clips from a prior crash/process kill.
+        lifecycleScope.launch(Dispatchers.IO) {
+            org.tribetalk.audio.PhraseAudioRecorder.cleanupStaleDrafts(applicationContext)
+        }
+
         // Microphone permission is requested strictly on demand when the teacher taps the mic button.
         setContent {
             TribeTalkTheme {

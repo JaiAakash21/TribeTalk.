@@ -268,7 +268,7 @@ fun WorksheetsScreen(
             // Tab 0: Printable Sheet Preview (Focused, uncluttered, authentic A4 preview)
             // Tab 1: Grade, Format & Lesson Studio Settings
             // =========================================================================
-            var mobileViewTab by remember { mutableStateOf(0) }
+            var mobileViewTab by remember { mutableIntStateOf(0) }
 
             Column(
                 modifier = Modifier

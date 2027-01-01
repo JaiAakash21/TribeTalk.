@@ -27,9 +27,12 @@ android {
         // NativePipeline.loadLibrary fails gracefully when the .so is absent.
     }
 
+    val enableR8 = project.hasProperty("enableR8") && project.property("enableR8").toString().toBoolean()
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = enableR8
+            isShrinkResources = enableR8
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -91,18 +94,18 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.kotlinx.coroutines.android)
-    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.18.0")
-    implementation("io.coil-kt:coil-compose:2.6.0")
-    implementation("io.coil-kt:coil-svg:2.6.0")
-    implementation("com.caverock:androidsvg-aar:1.4")
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20231013")
+    implementation(libs.onnxruntime.android)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.svg)
+    implementation(libs.androidsvg.aar)
+    testImplementation(libs.junit)
+    testImplementation(libs.org.json)
 
-    androidTestImplementation("androidx.test.ext:junit:1.1.5")
-    androidTestImplementation("androidx.test:runner:1.5.2")
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation(libs.androidx.ui.test.junit4)
 
     debugImplementation(libs.androidx.ui.tooling)
-    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    debugImplementation(libs.androidx.ui.test.manifest)
 }
