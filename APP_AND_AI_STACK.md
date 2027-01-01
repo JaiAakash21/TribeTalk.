@@ -50,11 +50,11 @@ These models are **not** present in Git or the APK. Without them, TribeTalk runs
 
 ---
 
-## 4. FLN Curriculum & Asset Discrepancy Audit
+## 4. FLN Curriculum & Asset Audit (Reconciled)
 
 - **`FlnCurriculumRepository.kt`:** Contains **`103`** `FlnCard` definitions (prior docs incorrectly stated `120+`).
-- **`app/src/main/assets/fln_svg_corpus/`:** Contains **`82`** `.svg` files on disk and **`80`** entries in `manifest.json`:
-  - `viewBox`: `57` entries use `0 0 100 100`, `23` entries use `0 0 72 72` (prior docs incorrectly stated all `81` were normalized to `0 0 100 100`).
-  - **License discrepancy requiring maintainer confirmation:** `manifest.json` labels all `80` entries `"Open Source / CC0"`, whereas previous `APP_AND_AI_STACK.md` credited `"OpenMoji 14.0 (CC BY-SA 4.0)"`.
-- **`app/src/main/assets/flashcards/`:** Contains `61` WebP images.
-- **`app/src/main/assets/audio/sat/manifest.json`:** Contains `0` bundled Santali recordings.
+- **`app/src/main/assets/fln_svg_corpus/`:** Contains **`82`** `.svg` files on disk and **`82`** indexed entries in `manifest.json` (`0` unindexed, `0` missing!):
+  - **`23` OpenMoji-pattern SVGs** (`viewBox="0 0 72 72"`, `id="emoji"`): attributed in `manifest.json` and **Settings** to **OpenMoji** (HfG Schwäbisch Gmünd, https://openmoji.org) under **CC BY-SA 4.0** (https://creativecommons.org/licenses/by-sa/4.0/).
+  - **`59` custom `100×100` SVGs** (including `tokens/sun.svg` and `tokens/moon.svg`, now indexed as `svg_token_sun` / `svg_token_moon`): labeled `"Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"`.
+- **`app/src/main/assets/flashcards/`:** Contains `61` WebP images (upstream provenance unrecorded).
+- **`app/src/main/assets/audio/sat/manifest.json`:** Contains `0` bundled Santali recordings; local consented teacher recordings are supported via `RecordedPhraseAudioStore`.

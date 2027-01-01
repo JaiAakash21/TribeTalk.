@@ -21,9 +21,25 @@ Measured directly from `app/build/outputs/apk/debug/app-debug.apk`:
 | `assets/translation_memory` | `0.05 MB` | `0.26 MB` | `curated_hi_sat.csv` (`930` entries) |
 | `res` | `0.03 MB` | `0.04 MB` | Adaptive icons & XML |
 
-**`61.14 MB` (`77%` of the APK)** is ONNX Runtime native libraries across 4 ABIs.
-- **Optimization implemented:** Optional ABI splits enabled via Gradle flag `-PsplitAbis=true` (`app/build.gradle.kts`), while keeping default `assembleDebug` as a universal APK.
-- **Expected next savings (unmeasured in release):** Enabling R8 shrinking (`isMinifyEnabled = true`) + removing unused Material icons/WebPs after device verification.
+**`61.14 MB` (`77%` of the universal debug APK)** is ONNX Runtime native libraries across 4 ABIs.
+
+### Measured ABI-Split Debug & Unsigned R8 Release APK Sizes
+
+Built locally with **zero signing credentials** (`-PsplitAbis=true` and `-PenableR8=true -PsplitAbis=true`):
+
+| APK Variant | File | Exact Bytes | Size (MB) |
+| :--- | :--- | ---: | ---: |
+| Universal Debug (default) | `app-universal-debug.apk` | `83,161,284` | `79.31 MB` |
+| ARM64 Debug (`-PsplitAbis=true`) | `app-arm64-v8a-debug.apk` | `35,338,721` | `33.70 MB` |
+| ARMv7 Debug (`-PsplitAbis=true`) | `app-armeabi-v7a-debug.apk` | `29,971,371` | `28.58 MB` |
+| x86_64 Debug (`-PsplitAbis=true`) | `app-x86_64-debug.apk` | `37,285,352` | `35.56 MB` |
+| Universal Release Unsigned + R8 | `app-universal-release-unsigned.apk` | `66,639,594` | `63.55 MB` |
+| **ARM64 Release Unsigned + R8** | `app-arm64-v8a-release-unsigned.apk` | **`18,817,031`** | **`17.95 MB`** |
+| ARMv7 Release Unsigned + R8 | `app-armeabi-v7a-release-unsigned.apk` | `13,449,681` | `12.83 MB` |
+| x86_64 Release Unsigned + R8 | `app-x86_64-release-unsigned.apk` | `20,763,662` | `19.80 MB` |
+
+- `minifyReleaseWithR8`, `shrinkReleaseRes`, `lintVitalRelease`, and `packageRelease` all exited `0` cleanly using `app/proguard-rules.pro`.
+- Default `release` keeps `isMinifyEnabled = false` until a physical Android device smoke-tests the R8-minified APK at runtime (especially Compose, ONNX Runtime JNI, and `org.json` / PDF export paths).
 
 ---
 

@@ -35,7 +35,7 @@
    - Hindi TTS verifies `hi-IN` availability via `isLanguageAvailable` before playing (no silent fallback to default locale).
    - Santali playback checks **(1) consented local teacher-recorded clips** (`filesDir/audio/sat/`, max 15 s, recorded on tap from **Memory** with explicit consent confirmation and never uploaded), **(2) bundled recorded phrase assets** (`assets/audio/sat/manifest.json`, currently `0` recordings), and **(3) native Android `sat`/`sat-IN` TTS**; otherwise displays an explicit unavailable message and Ol Chiki text fallback.
 4. **NIPUN Bharat FLN Flashcards & NCERT Worksheets (`Cards`, `Sheets`)**
-   - `103` `FlnCard` definitions across literacy & numeracy categories with `82` SVG files (`80` indexed in `manifest.json`) and `61` WebP legacy images.
+   - `103` `FlnCard` definitions across literacy & numeracy categories with `82` SVG files (`82/82` indexed in `manifest.json`; `23` OpenMoji CC BY-SA 4.0 + `59` custom vectors) and `61` WebP legacy images.
    - Interactive explore, hands-on, and quiz modes.
    - `2`-page A4 bilingual vector PDF export (`WorksheetPdfExporter`) using Android `PdfDocument` and `FileProvider`.
    - Deterministic activity planner works offline without Qwen 0.5B weights.
@@ -114,7 +114,7 @@ Install on a connected physical Android device (API 26+):
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-See **[SETUP_GUIDE.md](SETUP_GUIDE.md)** for full physical-device verification steps, **[docs/DATASET_AND_LICENSES.md](docs/DATASET_AND_LICENSES.md)** for dataset integrity & SVG/dependency license audit, and **[docs/MODEL_FEASIBILITY.md](docs/MODEL_FEASIBILITY.md)** for APK size breakdown & neural model feasibility.
+See **[SETUP_GUIDE.md](SETUP_GUIDE.md)**, **[docs/PHYSICAL_DEVICE_TEST_GUIDE.md](docs/PHYSICAL_DEVICE_TEST_GUIDE.md)**, **[docs/DATASET_AND_LICENSES.md](docs/DATASET_AND_LICENSES.md)**, and **[docs/MODEL_FEASIBILITY.md](docs/MODEL_FEASIBILITY.md)**.
 
 ---
 
@@ -126,12 +126,13 @@ See **[SETUP_GUIDE.md](SETUP_GUIDE.md)** for full physical-device verification s
 | :--- | :--- | ---: | ---: | ---: | ---: |
 | `CURATED_PHRASE` (main branch) | `APACHE-2.0` | 56 | 49 | 0 | 7 |
 | `CURATED_SEED` (`origin/jk-branch` seed 61) | `APACHE-2.0` | 57 | 47 | 0 | 10 |
-| `COMMUNITY_CORPUS` (Tatoeba direct links) | `CC-BY-2.0-FR` | 817 | 0 | 802 | 15 |
-| **Total** | | **930** | **96** | **802** | **32** |
+| `COMMUNITY_CORPUS` (Tatoeba direct links) | `CC-BY-2.0-FR` | 817 | 0 | 801 | 16 |
+| **Total** | | **930** | **96** | **801** | **33** |
 
 - **Tatoeba Attribution:** Community parallel sentences sourced from [Tatoeba](https://tatoeba.org) are licensed under **CC-BY-2.0-FR**, with exact `hin:...|sat:...` pair IDs preserved in the `source_id` column.
-- **FLN Vocabulary Gaps:** `ATTENDANCE` and `ENCOURAGEMENT` currently have `0` entries in `curated_hi_sat.csv`, and `COLOURS_SHAPES` has `2` entries.
-- **Native Speaker Certification:** No entries in the bundled baseline have external certified fluent-speaker validation. Review flags (`NEEDS_REVIEW`) identify ASCII hyphens in Santali (potential Ol Chiki Phaarkaa `ᱼ` candidates) and borderline length ratios.
+- **OpenMoji Attribution (`CC BY-SA 4.0`):** `23` `72×72` FLN icons are attributed to **OpenMoji** (HfG Schwäbisch Gmünd, https://openmoji.org) under **CC BY-SA 4.0** (https://creativecommons.org/licenses/by-sa/4.0/), both in `manifest.json` and in-app under **Settings → Dataset & License Attribution**.
+- **FLN Vocabulary Gaps:** `ENCOURAGEMENT` has `3` recategorized baseline entries (`TT-V2-SEED-0020`, `TT-V2-SEED-0021`, `TT-V2-TAT-00259`); `ATTENDANCE` has `0` entries; `COLOURS_SHAPES` has `2` entries.
+- **Native Speaker Certification:** No entries in the bundled baseline have external certified fluent-speaker validation. Review flags (`33` `NEEDS_REVIEW`) identify ASCII hyphens in Santali (`14` rows), borderline length ratios, and `1` potentially mismatched Tatoeba gloss (`TT-V2-TAT-00598`).
 
 ---
 
