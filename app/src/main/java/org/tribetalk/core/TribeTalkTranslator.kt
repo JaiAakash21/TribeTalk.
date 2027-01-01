@@ -1,5 +1,6 @@
 package org.tribetalk.core
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.util.Log
 import org.tribetalk.core.translation.Language
@@ -27,6 +28,8 @@ object TribeTalkTranslator {
     private const val CURATED_ASSET_PATH = "translation_memory/curated_hi_sat.csv"
     private const val USER_TM_REL_PATH = "translation_memory/teacher_memory.csv"
 
+    // Holds applicationContext only (never an Activity context).
+    @SuppressLint("StaticFieldLeak")
     private var neuralTranslator: TribeTalkNeuralTranslator? = null
     private var engine: OfflineTranslationEngine? = null
     private var repository: TranslationMemoryRepository? = null

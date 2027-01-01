@@ -40,6 +40,19 @@ android {
         }
     }
 
+    // Optional per-ABI splits for low-storage rural tablets: run with -PsplitAbis=true.
+    // Default builds remain universal APKs so standard `adb install app-debug.apk` works.
+    if (project.hasProperty("splitAbis") && project.property("splitAbis").toString().toBoolean()) {
+        splits {
+            abi {
+                isEnable = true
+                reset()
+                include("arm64-v8a", "armeabi-v7a", "x86_64")
+                isUniversalApk = true
+            }
+        }
+    }
+
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
@@ -85,5 +98,11 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20231013")
 
+    androidTestImplementation("androidx.test.ext:junit:1.1.5")
+    androidTestImplementation("androidx.test:runner:1.5.2")
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+
     debugImplementation(libs.androidx.ui.tooling)
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
