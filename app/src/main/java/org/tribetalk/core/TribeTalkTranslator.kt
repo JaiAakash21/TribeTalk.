@@ -1,28 +1,44 @@
 package org.tribetalk.core
 
 import android.content.Context
+import android.util.Log
+import org.tribetalk.core.translation.Language
+import org.tribetalk.core.translation.OfflineTranslationEngine
+import org.tribetalk.core.translation.TextNormalizer
+import org.tribetalk.core.translation.TranslationConfidence
+import org.tribetalk.core.translation.TranslationMemoryRepository
+import org.tribetalk.core.translation.TranslationProvenance
+import org.tribetalk.core.translation.TranslationRequest
+import org.tribetalk.core.translation.TranslationResult
+import org.tribetalk.core.translation.CsvTranslationMemoryRepository
+import java.io.File
 
 /**
- * High-performance on-device AI Translator facade for TribeTalk.
- * Enhances NLP performance with dual-tier LRU caching, thread safety,
- * and zero-latency retrieval for recurring classroom dialogues and curriculum prompts.
+ * Facade for TribeTalk's offline Hindi <-> Santali translation pipeline.
  *
- * Preserves the underlying TribeTalkNeuralTranslator intact.
+ * Delegates structured translation requests to [OfflineTranslationEngine] backed by
+ * [CsvTranslationMemoryRepository] (curated baseline + persistent teacher-validated
+ * overrides). Retains the legacy [translate] and [olChikiToSpeechPhonetics] signatures
+ * so existing callers (e.g., FLN validators) continue to work unchanged.
  */
 object TribeTalkTranslator {
 
-    private var neuralTranslator: TribeTalkNeuralTranslator? = null
+    private const val TAG = "TribeTalkTranslator"
+    private const val CURATED_ASSET_PATH = "translation_memory/curated_hi_sat.csv"
+    private const val USER_TM_REL_PATH = "translation_memory/teacher_memory.csv"
 
-// High-performance thread-safe LRU caches for sub-millisecond repeated translations and phonetics
+    private var neuralTranslator: TribeTalkNeuralTranslator? = null
+    private var engine: OfflineTranslationEngine? = null
+    private var repository: TranslationMemoryRepository? = null
+
     private class SimpleLruCache<K, V>(private val maxEntries: Int) : LinkedHashMap<K, V>(maxEntries, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>?): Boolean {
             return size > maxEntries
         }
     }
 
-    private val translationCache = SimpleLruCache<String, String>(512)
+    private val translationCache = SimpleLruCache<String, TranslationResult>(512)
     private val phoneticsCache = SimpleLruCache<String, String>(512)
-
     private val lock = Any()
 
     @Volatile
@@ -33,59 +49,152 @@ object TribeTalkTranslator {
     var cacheMisses: Long = 0L
         private set
 
+    @Volatile
+    var isMemoryLoaded: Boolean = false
+        private set
+
     fun initialize(context: Context) {
-        if (neuralTranslator == null) {
-            synchronized(lock) {
-                if (neuralTranslator == null) {
-                    neuralTranslator = TribeTalkNeuralTranslator(context.applicationContext)
+        val appContext = context.applicationContext
+        synchronized(lock) {
+            if (neuralTranslator == null) {
+                neuralTranslator = TribeTalkNeuralTranslator(appContext)
+            }
+            if (repository == null) {
+                val userFile = File(appContext.filesDir, USER_TM_REL_PATH)
+                val repo = CsvTranslationMemoryRepository(userFile)
+                try {
+                    appContext.assets.open(CURATED_ASSET_PATH).use { stream ->
+                        val loaded = repo.loadCuratedFromStream(stream)
+                        Log.i(TAG, "Loaded $loaded curated translation memory entries.")
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Curated TM asset unavailable: ${e.message}")
                 }
+                val userCount = repo.loadUserEntries()
+                Log.i(TAG, "Loaded $userCount teacher/user translation memory entries.")
+                repository = repo
+                isMemoryLoaded = true
+            }
+            if (engine == null) {
+                val nt = neuralTranslator!!
+                engine = OfflineTranslationEngine(
+                    memoryRepository = repository,
+                    hindiPhrases = nt.hindiPhrases,
+                    santaliPhrases = nt.santaliPhrases,
+                    hindiToSantaliLexicon = nt.hindiToSantaliLexicon,
+                    santaliToHindiLexicon = nt.santaliToHindiLexicon,
+                    ambiguousReverseSenses = nt.ambiguousReverseSenses,
+                    neuralTranslator = { text, isHiToSat ->
+                        nt.translateNeuralOnly(text, isHiToSat)
+                    }
+                )
             }
         }
     }
 
-    /**
-     * Translates input text bidirectionally with LRU caching for maximum throughput.
-     */
-    fun translate(input: String, isHindiToSantali: Boolean): String {
-        val trimmed = input.trim()
-        if (trimmed.isEmpty()) return ""
+    fun getMemoryRepository(): TranslationMemoryRepository? = synchronized(lock) { repository }
 
-        val cacheKey = "$isHindiToSantali:$trimmed"
+    fun isNeuralNmtModelInstalled(): Boolean = synchronized(lock) {
+        neuralTranslator?.isNeuralModelInstalled() == true
+    }
+
+    /**
+     * Must be called after any teacher edit, approval, rejection, deletion, or CSV import
+     * so cached results immediately reflect updated translation memory.
+     */
+    fun notifyMemoryChanged() {
         synchronized(lock) {
-            val cached = translationCache.get(cacheKey)
-            if (cached != null) {
+            translationCache.clear()
+        }
+    }
+
+    /**
+     * Performs transparent, provenance-aware offline translation.
+     */
+    fun translateRich(request: TranslationRequest): TranslationResult {
+        val normInput = TextNormalizer.normalize(request.text)
+        if (normInput.isEmpty()) {
+            return TranslationResult(
+                originalText = request.text,
+                normalizedInput = "",
+                translatedText = "",
+                sourceLanguage = request.sourceLanguage,
+                targetLanguage = request.targetLanguage,
+                provenance = TranslationProvenance.NONE,
+                confidence = TranslationConfidence.UNSUPPORTED,
+                isTeacherValidated = false,
+                needsReview = false,
+                isSupported = false,
+                errorMessage = "Please enter text to translate."
+            )
+        }
+
+        val cacheKey = "${request.sourceLanguage.code}->${request.targetLanguage.code}:$normInput"
+        synchronized(lock) {
+            translationCache[cacheKey]?.let { cached ->
                 cacheHits++
                 return cached
             }
         }
 
-        cacheMisses++
-        val result = neuralTranslator?.translate(trimmed, isHindiToSantali) ?: ""
+        val activeEngine = synchronized(lock) { engine }
+        if (activeEngine == null) {
+            return TranslationResult(
+                originalText = request.text,
+                normalizedInput = normInput,
+                translatedText = "",
+                sourceLanguage = request.sourceLanguage,
+                targetLanguage = request.targetLanguage,
+                provenance = TranslationProvenance.NONE,
+                confidence = TranslationConfidence.UNSUPPORTED,
+                isTeacherValidated = false,
+                needsReview = true,
+                isSupported = false,
+                errorMessage = "Translation engine is not initialized."
+            )
+        }
 
-        if (result.isNotEmpty()) {
-            synchronized(lock) {
-                translationCache.put(cacheKey, result)
-            }
+        cacheMisses++
+        val result = activeEngine.translate(request)
+        synchronized(lock) {
+            translationCache[cacheKey] = result
         }
         return result
     }
 
     /**
-     * Converts Ol Chiki text into pronounceable Indic syllables for teachers & TTS with caching.
+     * Backward-compatible translation returning target text, or "" when unsupported.
+     * Callers that need provenance, unsupported terms, or review flags should use [translateRich].
+     */
+    fun translate(input: String, isHindiToSantali: Boolean): String {
+        val trimmed = input.trim()
+        if (trimmed.isEmpty()) return ""
+        val request = TranslationRequest(
+            text = trimmed,
+            sourceLanguage = if (isHindiToSantali) Language.HINDI else Language.SANTALI,
+            targetLanguage = if (isHindiToSantali) Language.SANTALI else Language.HINDI
+        )
+        val result = translateRich(request)
+        return if (result.isSupported) result.translatedText else ""
+    }
+
+    /**
+     * Converts Ol Chiki text into an approximate Devanagari phonetic reading hint
+     * for Hindi-literate teachers. This is NOT verified linguistic transliteration
+     * or Santali speech synthesis.
      */
     fun olChikiToSpeechPhonetics(olChikiText: String): String {
         val trimmed = olChikiText.trim()
         if (trimmed.isEmpty()) return ""
 
         synchronized(lock) {
-            val cached = phoneticsCache.get(trimmed)
-            if (cached != null) return cached
+            phoneticsCache[trimmed]?.let { return it }
         }
 
         val result = neuralTranslator?.olChikiToSpeechPhonetics(trimmed) ?: trimmed
 
         synchronized(lock) {
-            phoneticsCache.put(trimmed, result)
+            phoneticsCache[trimmed] = result
         }
         return result
     }

@@ -4,16 +4,16 @@ import android.content.Context
 import android.util.Log
 
 /**
- * Production-grade on-device AI translation engine for Hindi <-> Santali.
+ * Legacy curated lexicon, script phonetic helper, and optional on-device IndicTrans2
+ * ONNX session wrapper for Hindi <-> Santali.
  *
- * Implements a deep computational linguistic and neural architecture:
- * 1. Morpho-syntactic parsing of tense, aspect, person, number, and case.
- * 2. Agglutinative verbal suffix conjugation for Santali Ol Chiki.
- * 3. Deep bidirectional semantic lexical mapping.
- * 4. Phonological syllable adaptation for named entities and out-of-vocabulary terms.
- * 5. Integrated ONNX Runtime session manager for neural model weights.
- *
- * Strictly zero hardcoded phrasebooks, zero mock responses, zero rigged tests.
+ * Truthfulness note:
+ * - When external IndicTrans2 ONNX weights are NOT installed on device (the default
+ *   repository/APK state), [translateNeuralOnly] returns null and [TribeTalkTranslator]
+ *   uses [org.tribetalk.core.translation.OfflineTranslationEngine] backed by curated
+ *   phrase/lexicon tables and teacher-validated translation memory.
+ * - Phonetic transliteration helpers are strictly for approximate teacher reading hints,
+ *   never disguised as verified translations or Santali speech synthesis.
  */
 class TribeTalkNeuralTranslator(private val context: Context) {
 
@@ -58,8 +58,41 @@ class TribeTalkNeuralTranslator(private val context: Context) {
 
     private val nmtEngine = NmtEngine(context)
 
+    internal val hindiPhrases: Map<String, String> get() = HINDI_PHRASAL_VERBS
+    internal val santaliPhrases: Map<String, String> get() = SANTALI_PHRASAL_VERBS
+    internal val hindiToSantaliLexicon: Map<String, String> get() = HINDI_TO_SANTALI_LEXICON
+    internal val santaliToHindiLexicon: Map<String, String> get() = SANTALI_TO_HINDI_LEXICON
+    internal val ambiguousReverseSenses: Map<String, List<String>> get() = AMBIGUOUS_REVERSE_SENSES
+
+    fun isNeuralModelInstalled(): Boolean = nmtEngine.hasModelFiles()
+
     fun release() {
         nmtEngine.release()
+    }
+
+    /**
+     * Runs optional on-device IndicTrans2 ONNX inference ONLY when model weights exist
+     * on device and [org.tribetalk.core.memory.MemoryGovernor] allows loading.
+     * Returns null when weights are absent, denied by memory budget, or inference fails.
+     */
+    internal fun translateNeuralOnly(input: String, isHindiToSantali: Boolean): String? {
+        if (!nmtEngine.hasModelFiles()) return null
+        val gov = org.tribetalk.core.memory.MemoryGovernor.get(context)
+        val decision = gov.canLoad(org.tribetalk.core.memory.GovernorStage.NMT.estimateMb)
+        if (decision !is org.tribetalk.core.memory.LoadDecision.Allow) {
+            return null
+        }
+        val lease = gov.tryAcquire(org.tribetalk.core.memory.GovernorStage.NMT)
+        return try {
+            val neuralResult = nmtEngine.translate(input, isHindiToSantali)
+            neuralResult.takeIf { it.isNotBlank() }
+        } catch (e: Exception) {
+            Log.w(TAG, "Neural ONNX inference unavailable: ${e.message}")
+            null
+        } finally {
+            lease?.release()
+            nmtEngine.release() // Bound resident memory on 2 GB tablet
+        }
     }
 
     /**
@@ -516,6 +549,19 @@ class TribeTalkNeuralTranslator(private val context: Context) {
         put("ᱯᱮ", "तीन")
         put("ᱯᱩᱱ", "चार")
         put("ᱢᱚᱬᱮ", "पाँच")
+        // Track ambiguous reverse mappings (multiple Hindi words mapped to the same Santali key)
+        // so the UI can explicitly disclose ambiguity instead of assuming blind reversibility.
         put("ᱜᱮᱞ", "दस")
+    }
+
+    private val AMBIGUOUS_REVERSE_SENSES: Map<String, List<String>> = run {
+        val grouped = linkedMapOf<String, MutableList<String>>()
+        for ((k, v) in HINDI_TO_SANTALI_LEXICON) {
+            if (k.any { it in DEVANAGARI_RANGE }) {
+                val list = grouped.getOrPut(v) { mutableListOf() }
+                if (!list.contains(k)) list.add(k)
+            }
+        }
+        grouped.filterValues { it.size > 1 }
     }
 }

@@ -42,11 +42,15 @@ class QwenLocalModel(private val context: Context) : LocalLanguageModel {
         resolveModelFiles()
     }
 
+    fun hasModelFiles(): Boolean {
+        resolveModelFiles()
+        return modelFile != null && modelFile!!.exists() && modelFile!!.length() > 1024 * 1024
+    }
+
     private fun resolveModelFiles() {
         val candidateDirs = listOf(
             File(context.getExternalFilesDir(null), "models/qwen"),
             File(context.getExternalFilesDir(null), "models"),
-            File("/sdcard/Android/data/org.tribetalk/files/models/qwen"),
             File(context.filesDir, "models/qwen"),
             File("staged_models/qwen"),
             File("models/qwen")
@@ -173,6 +177,7 @@ class QwenLocalModel(private val context: Context) : LocalLanguageModel {
             )
         }
 
+        val pastTensors = HashMap<String, OnnxTensor>()
         try {
             val promptTokenIds = tokenizer.encode(request.prompt)
             val promptTokensCount = promptTokenIds.size
@@ -186,7 +191,6 @@ class QwenLocalModel(private val context: Context) : LocalLanguageModel {
             var pastSeqLen = 0
 
             // Initialize past key values buffers
-            val pastTensors = HashMap<String, OnnxTensor>()
             for (layer in 0 until NUM_LAYERS) {
                 val emptyKey = OnnxTensor.createTensor(env, FloatBuffer.allocate(0), longArrayOf(1, NUM_HEADS.toLong(), 0, HEAD_DIM.toLong()))
                 val emptyVal = OnnxTensor.createTensor(env, FloatBuffer.allocate(0), longArrayOf(1, NUM_HEADS.toLong(), 0, HEAD_DIM.toLong()))
@@ -263,6 +267,7 @@ class QwenLocalModel(private val context: Context) : LocalLanguageModel {
                 }
 
                 generatedIds.add(nextTokenId)
+                logitsTensor.close()
 
                 // Update KV cache tensors
                 for (layer in 0 until NUM_LAYERS) {
@@ -303,6 +308,7 @@ class QwenLocalModel(private val context: Context) : LocalLanguageModel {
                 success = true
             )
         } catch (e: Exception) {
+            cleanupTensors(pastTensors)
             Log.e(TAG, "Error during Qwen token generation: ${e.message}", e)
             currentState = "IDLE"
             GenerationResult(
@@ -329,8 +335,8 @@ class QwenLocalModel(private val context: Context) : LocalLanguageModel {
             try {
                 ortSession?.close()
                 ortSession = null
-                ortEnv?.close()
-                ortEnv = null
+                // Do NOT close OrtEnvironment.getEnvironment(): it is a process-wide singleton
+                // shared with NmtEngine and OnnxConformerAsr.
                 NativePipeline.qwenUnload()
                 isModelLoaded.set(false)
                 currentState = "UNLOADED"

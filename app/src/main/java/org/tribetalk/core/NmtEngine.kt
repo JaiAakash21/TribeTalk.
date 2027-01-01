@@ -30,7 +30,7 @@ import java.nio.LongBuffer
  *  - Sessions created lazily and CLOSED on [release] (governor-managed).
  *  - INT8 + pruned variants preferred; unpruned fallbacks accepted for
  *    compatibility with older models.zip layouts.
- *  - Max new tokens hard-capped (32) to bound KV-cache growth.
+ *  - Max new tokens hard-capped ([MAX_NEW_TOKENS]) to bound KV-cache growth.
  *  - Pruned TSV vocabs loaded (93k rows each, ~4.1 MB total).
  */
 class NmtEngine(private val context: Context) {
@@ -81,12 +81,29 @@ class NmtEngine(private val context: Context) {
     private fun resolve(rel: String): File? {
         val roots = listOfNotNull(
             context.getExternalFilesDir(null)?.let { File(it, "models") },
-            File("/sdcard/Android/data/org.tribetalk/files/models"),
             File(context.filesDir, "models")
         )
         return roots.firstNotNullOfOrNull { root ->
             File(root, rel).takeIf { it.exists() && it.length() > 0 }
         }
+    }
+
+    /**
+     * Checks whether required IndicTrans2 vocab and encoder/decoder files exist on device
+     * without allocating any ONNX session memory.
+     */
+    fun hasModelFiles(): Boolean {
+        val hasSrc = (resolve("nmt/vocab.src.pruned.tsv") ?: resolve("nmt/vocab.src.tsv")) != null
+        val hasTgt = (resolve("nmt/vocab.tgt.pruned.tsv") ?: resolve("nmt/vocab.tgt.tsv")) != null
+        val hasEnc = (resolve("nmt/encoder_model_int8_pruned.onnx")
+            ?: resolve("nmt/encoder_model_int8.onnx")
+            ?: resolve("nmt/encoder_model.onnx")) != null
+        val hasMerged = (resolve("nmt/decoder_model_merged_pruned.onnx")
+            ?: resolve("nmt/decoder_model_merged_int8.onnx")
+            ?: resolve("nmt/decoder_model_merged.onnx")) != null
+        val hasPair = (resolve("nmt/decoder_model_int8.onnx") ?: resolve("nmt/decoder_model.onnx")) != null &&
+            (resolve("nmt/decoder_with_past_model_int8.onnx") ?: resolve("nmt/decoder_with_past_model.onnx")) != null
+        return hasSrc && hasTgt && hasEnc && (hasMerged || hasPair)
     }
 
     @Synchronized
@@ -217,23 +234,32 @@ class NmtEngine(private val context: Context) {
         val decPast = decoderPastSession ?: return ""
         if (srcVocab.isEmpty() || tgtVocabRev.isEmpty()) return ""
 
+        val encIdsT: OnnxTensor
+        val encAttnT: OnnxTensor
+        val srcTokens = tokenize(sourceText, srcVocab, hindiToSantali).take(MAX_SRC_TOKENS)
+        if (srcTokens.isEmpty()) return ""
+
+        val inputIds = LongArray(srcTokens.size) { srcTokens[it].toLong() }
+        val attn = LongArray(srcTokens.size) { 1L }
+        encIdsT = OnnxTensor.createTensor(ortEnv, LongBuffer.wrap(inputIds), longArrayOf(1, srcTokens.size.toLong()))
+        encAttnT = OnnxTensor.createTensor(ortEnv, LongBuffer.wrap(attn), longArrayOf(1, srcTokens.size.toLong()))
+
+        var encOut: OrtSession.Result? = null
+        var pastKey: MutableMap<String, OnnxTensor> = mutableMapOf()
+
         return try {
-            val srcTokens = tokenize(sourceText, srcVocab, hindiToSantali).take(MAX_SRC_TOKENS)
-            if (srcTokens.isEmpty()) return ""
-
-            val inputIds = LongArray(srcTokens.size) { srcTokens[it].toLong() }
-            val attn = LongArray(srcTokens.size) { 1L }
-            val encIdsT = OnnxTensor.createTensor(ortEnv, LongBuffer.wrap(inputIds), longArrayOf(1, srcTokens.size.toLong()))
-            val encAttnT = OnnxTensor.createTensor(ortEnv, LongBuffer.wrap(attn), longArrayOf(1, srcTokens.size.toLong()))
-
-            val encOut = enc.run(mapOf("input_ids" to encIdsT, "attention_mask" to encAttnT))
+            encOut = enc.run(mapOf("input_ids" to encIdsT, "attention_mask" to encAttnT))
             val hiddenT = encOut[0] as OnnxTensor
 
             val decInputNames = decPast.inputNames
             val isMerged = decInputNames.contains("use_cache_branch")
+            val layerIndices = decInputNames
+                .filter { it.startsWith("past_key_values.") && it.endsWith(".decoder.key") }
+                .mapNotNull { it.removePrefix("past_key_values.").substringBefore('.').toIntOrNull() }
+                .sorted()
+                .ifEmpty { (0 until 18).toList() }
 
             val generated = mutableListOf<Long>()
-            var pastKey: MutableMap<String, OnnxTensor> = mutableMapOf()
             var decoderInput = longArrayOf(DECODER_START_ID)
 
             for (step in 0 until MAX_NEW_TOKENS) {
@@ -256,7 +282,7 @@ class NmtEngine(private val context: Context) {
                     if (step == 0) {
                         useCacheTensor = OnnxTensor.createTensor(ortEnv, booleanArrayOf(false))
                         feed["use_cache_branch"] = useCacheTensor
-                        for (layer in 0 until 18) {
+                        for (layer in layerIndices) {
                             val dk = OnnxTensor.createTensor(ortEnv, FloatBuffer.allocate(0), longArrayOf(1, 8, 0, 64))
                             val dv = OnnxTensor.createTensor(ortEnv, FloatBuffer.allocate(0), longArrayOf(1, 8, 0, 64))
                             val ek = OnnxTensor.createTensor(ortEnv, FloatBuffer.allocate(0), longArrayOf(1, 8, 0, 64))
@@ -305,7 +331,7 @@ class NmtEngine(private val context: Context) {
                 }
                 generated.add(bestId.toLong())
 
-                // Swap past KV tensors for present.* from this step
+                // Swap past KV tensors for present.* from this step and close any unused outputs
                 val newPast = mutableMapOf<String, OnnxTensor>()
                 for (entry in out) {
                     val key = entry.key
@@ -314,6 +340,8 @@ class NmtEngine(private val context: Context) {
                         (value as? OnnxTensor)?.let {
                             newPast[key.replace("present.", "past_key_values.")] = it
                         }
+                    } else if (value !== logits && value is OnnxTensor) {
+                        try { value.close() } catch (_: Throwable) {}
                     }
                 }
                 pastKey.values.forEach { try { it.close() } catch (_: Throwable) {} }
@@ -322,15 +350,16 @@ class NmtEngine(private val context: Context) {
                 decoderInput = longArrayOf(bestId.toLong())
             }
 
-            pastKey.values.forEach { try { it.close() } catch (_: Throwable) {} }
-            encOut.close()
-            encIdsT.close(); encAttnT.close()
-
             generated.mapNotNull { tgtVocabRev[it.toInt()] }
                 .joinToString("").replace("▁", " ").trim()
         } catch (e: Exception) {
             Log.e(TAG, "NMT translate failed; caller falls back to lexicon", e)
             ""
+        } finally {
+            pastKey.values.forEach { try { it.close() } catch (_: Throwable) {} }
+            try { encOut?.close() } catch (_: Throwable) {}
+            try { encIdsT.close() } catch (_: Throwable) {}
+            try { encAttnT.close() } catch (_: Throwable) {}
         }
     }
 
