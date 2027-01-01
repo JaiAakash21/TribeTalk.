@@ -239,7 +239,7 @@ fun SettingsScreen(
                     DiagnosticRow("Direction Hi -> Sat / Sat -> Hi", "${counts.hindiToSantali} / ${counts.santaliToHindi}")
                     HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp), color = EduBorderSubtle)
                     Text(
-                        text = "Community parallel pairs sourced from Tatoeba (https://tatoeba.org) are licensed under CC-BY-2.0-FR with per-row source IDs preserved in curated_hi_sat.csv. Repository phrases and seed entries are Apache-2.0 and await independent fluent Santali speaker certification. FLN curriculum contains 103 cards and 82 SVG assets.",
+                        text = "Community parallel pairs sourced from Tatoeba (https://tatoeba.org) are licensed under CC-BY-2.0-FR with per-row source IDs preserved in curated_hi_sat.csv. Repository phrases and seed entries are Apache-2.0 and await independent fluent Santali speaker certification. FLN curriculum contains 103 cards and 82 SVG assets (82 indexed in manifest.json): 23 72x72 icons match OpenMoji (HfG Schwäbisch Gmünd, https://openmoji.org), licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/); ShareAlike applies to modified derivatives.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

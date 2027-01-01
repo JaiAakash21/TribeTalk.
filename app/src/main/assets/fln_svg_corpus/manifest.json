@@ -8,10 +8,20 @@
     "category": "people",
     "relativeFilePath": "fln_svg_corpus/people/child.svg",
     "viewBox": "0 0 100 100",
-    "tags": ["child", "student", "school", "people"],
-    "ageSuitability": ["BALVATIKA", "GRADE_1", "GRADE_2", "GRADE_3"],
+    "tags": [
+      "child",
+      "student",
+      "school",
+      "people"
+    ],
+    "ageSuitability": [
+      "BALVATIKA",
+      "GRADE_1",
+      "GRADE_2",
+      "GRADE_3"
+    ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_tiger",
@@ -35,7 +45,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_bear",
@@ -58,7 +70,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_horse",
@@ -81,7 +95,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_deer",
@@ -104,7 +120,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_frog",
@@ -128,7 +146,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_sheep",
@@ -152,7 +172,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_bull",
@@ -176,7 +198,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_parrot",
@@ -200,7 +224,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_dog",
@@ -224,7 +250,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_cat",
@@ -248,7 +274,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_cow",
@@ -272,7 +298,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_elephant",
@@ -296,7 +322,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_monkey",
@@ -320,7 +346,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_rabbit",
@@ -344,7 +370,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_duck",
@@ -368,7 +394,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_hen",
@@ -392,7 +418,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_peacock",
@@ -416,7 +442,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_bird",
@@ -440,7 +466,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_butterfly",
@@ -464,7 +490,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_fish",
@@ -488,7 +514,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_goat",
@@ -512,7 +538,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_mango",
@@ -537,7 +563,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_banana",
@@ -561,7 +587,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_apple",
@@ -585,7 +611,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_orange",
@@ -609,7 +635,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_papaya",
@@ -632,7 +658,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_guava",
@@ -656,7 +682,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_grapes",
@@ -681,7 +707,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_watermelon",
@@ -705,7 +733,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_tree",
@@ -729,7 +759,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_sal_leaf",
@@ -753,7 +783,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_mahua_flower",
@@ -777,7 +807,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_mountain",
@@ -800,7 +830,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_river",
@@ -823,7 +855,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_water",
@@ -847,7 +881,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_cloud",
@@ -870,7 +906,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_sun",
@@ -894,7 +932,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_moon",
@@ -917,7 +957,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_fire",
@@ -941,7 +983,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_earth",
@@ -965,7 +1009,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_school",
@@ -988,7 +1034,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_book",
@@ -1012,7 +1060,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_pencil",
@@ -1036,7 +1084,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_slate",
@@ -1059,7 +1107,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_bag",
@@ -1082,7 +1130,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_ball",
@@ -1106,7 +1156,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_kite",
@@ -1130,7 +1180,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_bell",
@@ -1153,7 +1203,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_straw_hut",
@@ -1176,7 +1228,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_clay_pot",
@@ -1200,7 +1252,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_tumdak_drum",
@@ -1224,7 +1276,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_flute",
@@ -1247,7 +1299,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_bow_arrow",
@@ -1270,7 +1322,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_sickle",
@@ -1293,7 +1345,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_well",
@@ -1316,7 +1368,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_basket",
@@ -1339,7 +1391,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_bowl_rice",
@@ -1363,7 +1415,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_egg",
@@ -1386,7 +1438,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_roti",
@@ -1409,7 +1461,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_milk",
@@ -1433,7 +1487,9 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "CC BY-SA 4.0 (OpenMoji)",
+    "sourceUrl": "https://openmoji.org",
+    "attribution": "Designed by OpenMoji — the open-source emoji and icon project (HfG Schwäbisch Gmünd, https://openmoji.org). Licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Confirm if locally modified; ShareAlike applies to modified derivatives."
   },
   {
     "id": "svg_flower",
@@ -1457,7 +1513,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_pebble",
@@ -1481,7 +1537,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_star",
@@ -1505,7 +1561,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_circle",
@@ -1528,7 +1584,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_square",
@@ -1551,7 +1607,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_triangle",
@@ -1574,7 +1630,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_rectangle",
@@ -1597,7 +1653,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_plus",
@@ -1620,7 +1676,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_minus",
@@ -1643,7 +1699,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_multiply",
@@ -1666,7 +1722,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_divide",
@@ -1689,7 +1745,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_equals",
@@ -1712,7 +1768,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_dot",
@@ -1735,7 +1791,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_counter_chip",
@@ -1758,7 +1814,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_coin_1",
@@ -1781,7 +1837,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_coin_2",
@@ -1804,7 +1860,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_coin_5",
@@ -1827,7 +1883,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_coin_10",
@@ -1850,7 +1906,7 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   },
   {
     "id": "svg_rupee_note",
@@ -1873,6 +1929,52 @@
       "GRADE_3"
     ],
     "supportsMonochrome": true,
-    "license": "Open Source / CC0"
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
+  },
+  {
+    "id": "svg_token_sun",
+    "objectKey": "sun_token",
+    "santaliName": "ᱥᱤᱧ ᱪᱟᱸᱫᱚ",
+    "hindiName": "सूरज",
+    "englishName": "Sun (Counting Token)",
+    "category": "tokens",
+    "relativeFilePath": "fln_svg_corpus/tokens/sun.svg",
+    "viewBox": "0 0 100 100",
+    "tags": [
+      "nature",
+      "counting_token",
+      "token"
+    ],
+    "ageSuitability": [
+      "BALVATIKA",
+      "GRADE_1",
+      "GRADE_2",
+      "GRADE_3"
+    ],
+    "supportsMonochrome": true,
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
+  },
+  {
+    "id": "svg_token_moon",
+    "objectKey": "moon_token",
+    "santaliName": "ᱧᱤᱫᱟᱹ ᱪᱟᱸᱫᱚ",
+    "hindiName": "चाँद",
+    "englishName": "Moon (Counting Token)",
+    "category": "tokens",
+    "relativeFilePath": "fln_svg_corpus/tokens/moon.svg",
+    "viewBox": "0 0 100 100",
+    "tags": [
+      "nature",
+      "counting_token",
+      "token"
+    ],
+    "ageSuitability": [
+      "BALVATIKA",
+      "GRADE_1",
+      "GRADE_2",
+      "GRADE_3"
+    ],
+    "supportsMonochrome": true,
+    "license": "Repository custom vector (prior manifest stated Open Source / CC0 — confirm upstream provenance)"
   }
 ]

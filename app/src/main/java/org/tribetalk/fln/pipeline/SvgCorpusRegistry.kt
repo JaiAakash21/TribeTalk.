@@ -19,7 +19,7 @@ data class SvgAssetMetadata(
     val tags: List<String> = emptyList(),
     val ageSuitability: List<String> = listOf("BALVATIKA", "GRADE_1", "GRADE_2"),
     val supportsMonochrome: Boolean = true,
-    val license: String = "CC0 Public Domain"
+    val license: String = "See manifest.json (OpenMoji CC BY-SA 4.0 / repository custom vector)"
 )
 
 /**
