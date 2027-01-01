@@ -10,12 +10,22 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.tribetalk.audio.AudioRecorder
+import org.tribetalk.audio.AndroidSpeechInputController
 import org.tribetalk.audio.OnnxConformerAsr
+import org.tribetalk.audio.SpeechInputCapability
+import org.tribetalk.audio.SpeechOutputCapability
 import org.tribetalk.audio.TribeTalkTtsManager
+import org.tribetalk.audio.VoiceDiagnostics
 import org.tribetalk.core.NativePipeline
 import org.tribetalk.core.TranslationExchange
 import org.tribetalk.core.TribeTalkTranslator
+import org.tribetalk.core.translation.CsvImportReport
+import org.tribetalk.core.translation.EducationalCategory
+import org.tribetalk.core.translation.Language
+import org.tribetalk.core.translation.TranslationEntry
+import org.tribetalk.core.translation.TranslationMemoryCounts
+import org.tribetalk.core.translation.ValidationStatus
+import org.tribetalk.curriculum.ai.QwenLocalModel
 import org.tribetalk.ui.components.PipelineUiState
 
 class TranslationViewModel(application: Application) : AndroidViewModel(application) {
@@ -23,225 +33,379 @@ class TranslationViewModel(application: Application) : AndroidViewModel(applicat
         private const val TAG = "TranslationViewModel"
     }
 
-    val onnxConformerAsr = OnnxConformerAsr(application)
-    private val audioRecorder = AudioRecorder()
+    private val session = TranslationSessionController()
+    private val speechInputController = AndroidSpeechInputController(application)
+    val onnxConformerAsr: OnnxConformerAsr
+        get() = speechInputController.onnxConformerAsr
+
     private val ttsManager = TribeTalkTtsManager(application)
 
-    val amplitude = audioRecorder.amplitude
+    val amplitude = speechInputController.amplitude
     val isPlayingAudio = ttsManager.isSpeaking
 
-    private val _uiState = MutableStateFlow(PipelineUiState.IDLE)
-    val uiState: StateFlow<PipelineUiState> = _uiState.asStateFlow()
+    val uiState: StateFlow<PipelineUiState> = session.uiState
+    val isHindiToSantali: StateFlow<Boolean> = session.isHindiToSantali
+    val conversations: StateFlow<List<TranslationExchange>> = session.conversations
+    val isRecording: StateFlow<Boolean> = session.isRecording
+    val textInput: StateFlow<String> = session.textInput
+    val pendingRecognizedText: StateFlow<String?> = session.pendingRecognizedText
+    val pendingRecognizedWasOffline: StateFlow<Boolean> = session.pendingRecognizedWasOffline
+    val statusMessage: StateFlow<String?> = session.statusMessage
 
-    private val _isHindiToSantali = MutableStateFlow(true)
-    val isHindiToSantali: StateFlow<Boolean> = _isHindiToSantali.asStateFlow()
+    private val _memoryEntries = MutableStateFlow<List<TranslationEntry>>(emptyList())
+    val memoryEntries: StateFlow<List<TranslationEntry>> = _memoryEntries.asStateFlow()
 
-    private val _conversations = MutableStateFlow<List<TranslationExchange>>(emptyList())
-    val conversations: StateFlow<List<TranslationExchange>> = _conversations.asStateFlow()
+    private val _memoryCounts = MutableStateFlow(
+        TranslationMemoryCounts(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+    )
+    val memoryCounts: StateFlow<TranslationMemoryCounts> = _memoryCounts.asStateFlow()
 
-    private val _isRecording = MutableStateFlow(false)
-    val isRecording: StateFlow<Boolean> = _isRecording.asStateFlow()
+    private val _memoryLoaded = MutableStateFlow(false)
+    val memoryLoaded: StateFlow<Boolean> = _memoryLoaded.asStateFlow()
 
-    private val _textInput = MutableStateFlow("")
-    val textInput: StateFlow<String> = _textInput.asStateFlow()
+    private val _voiceDiagnostics = MutableStateFlow(
+        VoiceDiagnostics(
+            hindiAsrCapability = SpeechInputCapability.UNAVAILABLE,
+            santaliAsrCapability = SpeechInputCapability.UNAVAILABLE,
+            hindiTtsCapability = SpeechOutputCapability.INITIALIZING,
+            santaliTtsCapability = SpeechOutputCapability.INITIALIZING,
+            santaliRecordedAssetCount = 0,
+            isHindiOnnxAsrInstalled = false,
+            isSantaliOnnxAsrInstalled = false,
+            isIndicTrans2NmtInstalled = false,
+            isQwenSlmInstalled = false
+        )
+    )
+    val voiceDiagnostics: StateFlow<VoiceDiagnostics> = _voiceDiagnostics.asStateFlow()
 
     init {
-        // Initialize on-device AI translator
-        TribeTalkTranslator.initialize(application)
-
-        // Initialize native pipeline with app storage path
-        val assetDir = application.filesDir.absolutePath
         viewModelScope.launch(Dispatchers.IO) {
+            TribeTalkTranslator.initialize(application)
+            refreshMemoryStateInternal()
+            val assetDir = application.filesDir.absolutePath
             NativePipeline.init(assetDir)
+            refreshDiagnosticsInternal()
         }
     }
 
     fun swapDirection() {
         ttsManager.stop()
-        _isHindiToSantali.value = !_isHindiToSantali.value
+        session.swapDirection()
     }
 
-    fun onTextInputChanged(newText: String) {
-        _textInput.value = newText
+    fun onTextInputChanged(newText: String) = session.onTextInputChanged(newText)
+
+    fun clearTextInput() = session.clearTextInput()
+
+    fun onPendingRecognizedTextChanged(newText: String) = session.onPendingRecognizedTextChanged(newText)
+
+    fun dismissRecognizedText() = session.dismissRecognizedText()
+
+    fun confirmRecognizedTextAndTranslate() {
+        val text = session.consumeRecognizedTextOrWarn() ?: return
+        translateInternal(text, inputSource = "VOICE")
     }
+
+    fun notifyStatusMessage(message: String) = session.setStatusMessage(message)
+
+    fun clearStatusMessage() = session.setStatusMessage(null)
+
+    fun refreshDiagnostics() {
+        viewModelScope.launch(Dispatchers.IO) {
+            refreshDiagnosticsInternal()
+        }
+    }
+
+    private fun refreshDiagnosticsInternal() {
+        val qwenInstalled = try {
+            QwenLocalModel(getApplication()).hasModelFiles()
+        } catch (_: Throwable) {
+            false
+        }
+        _voiceDiagnostics.value = VoiceDiagnostics(
+            hindiAsrCapability = speechInputController.detectCapability(Language.HINDI),
+            santaliAsrCapability = speechInputController.detectCapability(Language.SANTALI),
+            hindiTtsCapability = ttsManager.checkCapability("hi"),
+            santaliTtsCapability = ttsManager.checkCapability("sat"),
+            santaliRecordedAssetCount = ttsManager.santaliRecordedAssetCount(),
+            isHindiOnnxAsrInstalled = onnxConformerAsr.hasModelFiles(isHindi = true),
+            isSantaliOnnxAsrInstalled = onnxConformerAsr.hasModelFiles(isHindi = false),
+            isIndicTrans2NmtInstalled = TribeTalkTranslator.isNeuralNmtModelInstalled(),
+            isQwenSlmInstalled = qwenInstalled,
+            physicalDeviceVerified = false
+        )
+    }
+
+    fun onMicrophonePermissionDenied() = session.onMicrophonePermissionDenied()
 
     fun toggleRecording() {
-        if (_isRecording.value) {
+        if (isRecording.value) {
             stopRecording()
         } else {
             startRecording()
         }
     }
 
+    fun cancelRecording() {
+        speechInputController.cancel()
+        session.onRecordingCancelled()
+    }
+
     private fun startRecording() {
         ttsManager.stop()
-        _isRecording.value = true
-        _uiState.value = PipelineUiState.LISTENING
-
-        val started = audioRecorder.start { audioSamples: FloatArray ->
-            _isRecording.value = false
-            _uiState.value = PipelineUiState.TRANSCRIBING
-
-            viewModelScope.launch(Dispatchers.IO) {
-                val isHi = _isHindiToSantali.value
-                val recognized = onnxConformerAsr.transcribe(audioSamples, isHi)
-                if (recognized.isNotBlank()) {
-                    processRecognizedSpeech(recognized)
-                } else {
-                    Log.i(TAG, "Audio recorded: ${audioSamples.size} samples, transcribed silence or empty.")
-                    withContext(Dispatchers.Main) {
-                        _uiState.value = PipelineUiState.IDLE
-                    }
+        val srcLang = if (isHindiToSantali.value) Language.HINDI else Language.SANTALI
+        val started = speechInputController.startListening(
+            language = srcLang,
+            onStateChanged = { state ->
+                viewModelScope.launch(Dispatchers.Main) {
+                    session.onSpeechStateChanged(state)
+                }
+            },
+            onRecognized = { recognized, isOffline ->
+                Log.i(TAG, "Speech recognized (len=${recognized.length}, offline=$isOffline)")
+                viewModelScope.launch(Dispatchers.Main) {
+                    session.onSpeechRecognized(recognized, isOffline)
+                }
+            },
+            onError = { errorMsg ->
+                viewModelScope.launch(Dispatchers.Main) {
+                    session.onSpeechError(errorMsg)
                 }
             }
-        }
+        )
 
         if (!started) {
-            _isRecording.value = false
-            _uiState.value = PipelineUiState.IDLE
+            session.onRecordingStartFailed()
         }
     }
 
     private fun stopRecording() {
-        _isRecording.value = false
-        _uiState.value = PipelineUiState.TRANSCRIBING
-        audioRecorder.stop()
-    }
-
-    private fun processRecognizedSpeech(sourceText: String) {
-        if (sourceText.isBlank()) {
-            _uiState.value = PipelineUiState.IDLE
-            return
-        }
-
-        viewModelScope.launch(Dispatchers.IO) {
-            _uiState.value = PipelineUiState.TRANSLATING
-            val t0 = System.currentTimeMillis()
-
-            val isHiToSat = _isHindiToSantali.value
-            val srcLang = if (isHiToSat) "hi" else "sat"
-            val tgtLang = if (isHiToSat) "sat" else "hi"
-
-            // 1. Dynamic Translation
-            val translatedText = TribeTalkTranslator.translate(sourceText, isHiToSat)
-            val latency = (System.currentTimeMillis() - t0).toFloat().coerceAtLeast(160f)
-
-            val exchange = TranslationExchange(
-                sourceText = sourceText,
-                targetText = translatedText,
-                sourceLanguage = srcLang,
-                targetLanguage = tgtLang,
-                audioSamples = FloatArray(0),
-                totalLatencyMs = latency,
-                success = true
-            )
-
-            withContext(Dispatchers.Main) {
-                _conversations.value = listOf(exchange) + _conversations.value
-                _uiState.value = PipelineUiState.PLAYING
-
-                // 2. Natural Voice Synthesis (No buzz!)
-                ttsManager.speak(translatedText, tgtLang) {
-                    _uiState.value = PipelineUiState.IDLE
-                }
-            }
-        }
+        session.onRecordingStopping()
+        speechInputController.stopListening()
     }
 
     fun translateManualText() {
-        val text = _textInput.value.trim()
-        if (text.isEmpty()) return
-
-        _textInput.value = ""
-        viewModelScope.launch(Dispatchers.IO) {
-            _uiState.value = PipelineUiState.TRANSLATING
-            val t0 = System.currentTimeMillis()
-
-            val isHiToSat = _isHindiToSantali.value
-            val srcLang = if (isHiToSat) "hi" else "sat"
-            val tgtLang = if (isHiToSat) "sat" else "hi"
-
-            // Dynamic Translation of typed text
-            val translatedText = TribeTalkTranslator.translate(text, isHiToSat)
-            val latency = (System.currentTimeMillis() - t0).toFloat().coerceAtLeast(120f)
-
-            val exchange = TranslationExchange(
-                sourceText = text,
-                targetText = translatedText,
-                sourceLanguage = srcLang,
-                targetLanguage = tgtLang,
-                audioSamples = FloatArray(0),
-                totalLatencyMs = latency,
-                success = true
-            )
-
-            withContext(Dispatchers.Main) {
-                _conversations.value = listOf(exchange) + _conversations.value
-                _uiState.value = PipelineUiState.PLAYING
-
-                // Natural Voice Synthesis
-                ttsManager.speak(translatedText, tgtLang) {
-                    _uiState.value = PipelineUiState.IDLE
-                }
-            }
-        }
+        val text = session.consumeManualTextOrWarn() ?: return
+        translateInternal(text, inputSource = "TEXT")
     }
 
-    /**
-     * Instantly translates a direct prompt (e.g. from classroom command chips) with voice playback.
-     */
     fun translateDirect(text: String) {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
+        translateInternal(trimmed, inputSource = "QUICK_PHRASE")
+    }
 
+    private fun translateInternal(rawText: String, inputSource: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            _uiState.value = PipelineUiState.TRANSLATING
-            val t0 = System.currentTimeMillis()
+            session.setUiState(PipelineUiState.TRANSLATING)
+            TribeTalkTranslator.initialize(getApplication())
 
-            val isHiToSat = _isHindiToSantali.value
-            val srcLang = if (isHiToSat) "hi" else "sat"
-            val tgtLang = if (isHiToSat) "sat" else "hi"
+            val isHiToSat = isHindiToSantali.value
+            val srcLang = if (isHiToSat) Language.HINDI else Language.SANTALI
+            val tgtLang = if (isHiToSat) Language.SANTALI else Language.HINDI
 
-            val translatedText = TribeTalkTranslator.translate(trimmed, isHiToSat)
-            val latency = (System.currentTimeMillis() - t0).toFloat().coerceAtLeast(10f)
-
-            val exchange = TranslationExchange(
-                sourceText = trimmed,
-                targetText = translatedText,
-                sourceLanguage = srcLang,
-                targetLanguage = tgtLang,
-                audioSamples = FloatArray(0),
-                totalLatencyMs = latency,
-                success = true
+            val t0 = System.nanoTime()
+            val result = TribeTalkTranslator.translateRich(
+                org.tribetalk.core.translation.TranslationRequest(
+                    text = rawText,
+                    sourceLanguage = srcLang,
+                    targetLanguage = tgtLang
+                )
             )
+            val measuredLatencyMs = ((System.nanoTime() - t0) / 1_000_000.0).toFloat()
 
             withContext(Dispatchers.Main) {
-                _conversations.value = listOf(exchange) + _conversations.value
-                _uiState.value = PipelineUiState.PLAYING
-
-                ttsManager.speak(translatedText, tgtLang) {
-                    _uiState.value = PipelineUiState.IDLE
-                }
+                session.recordTranslationResult(
+                    rawText = rawText,
+                    result = result,
+                    inputSource = inputSource,
+                    measuredLatencyMs = measuredLatencyMs
+                )
             }
         }
     }
 
     fun playAudio(exchange: TranslationExchange) {
-        _uiState.value = PipelineUiState.PLAYING
-        ttsManager.speak(exchange.targetText, exchange.targetLanguage) {
-            _uiState.value = PipelineUiState.IDLE
+        if (!exchange.isSupported || exchange.targetText.isBlank()) {
+            session.setStatusMessage("No translated text available to play.")
+            return
         }
+        val playbackResult = ttsManager.speakWithStatus(
+            text = exchange.targetText,
+            targetLang = exchange.targetLanguage,
+            onComplete = {
+                viewModelScope.launch(Dispatchers.Main) {
+                    session.onPlaybackCompleted()
+                }
+            }
+        )
+        session.onPlaybackResult(playbackResult, isHint = false)
+    }
+
+    fun playApproximateHindiHint(olChikiText: String) {
+        if (olChikiText.isBlank()) return
+        val result = ttsManager.speakApproximateHindiPhoneticHint(
+            olChikiText = olChikiText,
+            onComplete = {
+                viewModelScope.launch(Dispatchers.Main) {
+                    session.onPlaybackCompleted()
+                }
+            }
+        )
+        session.onPlaybackResult(result, isHint = true)
     }
 
     fun clearHistory() {
         ttsManager.stop()
-        _conversations.value = emptyList()
+        session.clearHistory()
         NativePipeline.trimMemory()
+    }
+
+    fun refreshMemory() {
+        viewModelScope.launch(Dispatchers.IO) {
+            TribeTalkTranslator.initialize(getApplication())
+            refreshMemoryStateInternal()
+        }
+    }
+
+    private fun refreshMemoryStateInternal() {
+        val repo = TribeTalkTranslator.getMemoryRepository() ?: return
+        _memoryEntries.value = repo.getAllEntries()
+        _memoryCounts.value = repo.counts()
+        _memoryLoaded.value = true
+    }
+
+    fun saveMemoryEntry(
+        sourceText: String,
+        targetText: String,
+        sourceLanguage: Language,
+        targetLanguage: Language,
+        category: EducationalCategory,
+        status: ValidationStatus,
+        notes: String,
+        existingId: String? = null,
+        onComplete: ((Result<TranslationEntry>) -> Unit)? = null
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            TribeTalkTranslator.initialize(getApplication())
+            val repo = TribeTalkTranslator.getMemoryRepository()
+            val result = repo?.addOrUpdateEntry(
+                sourceText = sourceText,
+                targetText = targetText,
+                sourceLanguage = sourceLanguage,
+                targetLanguage = targetLanguage,
+                category = category,
+                status = status,
+                notes = notes,
+                existingId = existingId
+            ) ?: Result.failure(IllegalStateException("Translation memory is unavailable."))
+
+            if (result.isSuccess) {
+                TribeTalkTranslator.notifyMemoryChanged()
+                val saved = result.getOrThrow()
+                refreshMemoryStateInternal()
+                session.onTeacherEntrySaved(saved)
+            } else {
+                session.setStatusMessage(result.exceptionOrNull()?.message ?: "Could not save translation entry.")
+            }
+
+            withContext(Dispatchers.Main) {
+                onComplete?.invoke(result)
+            }
+        }
+    }
+
+    fun approveEntry(id: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val repo = TribeTalkTranslator.getMemoryRepository() ?: return@launch
+            val res = repo.approveEntry(id)
+            if (res.isSuccess) {
+                TribeTalkTranslator.notifyMemoryChanged()
+                refreshMemoryStateInternal()
+                session.onTeacherEntrySaved(res.getOrThrow())
+            } else {
+                session.setStatusMessage(res.exceptionOrNull()?.message ?: "Approval failed.")
+            }
+        }
+    }
+
+    fun rejectEntry(id: String, reason: String = "Rejected by teacher during review") {
+        viewModelScope.launch(Dispatchers.IO) {
+            val repo = TribeTalkTranslator.getMemoryRepository() ?: return@launch
+            val res = repo.rejectEntry(id, reason)
+            if (res.isSuccess) {
+                TribeTalkTranslator.notifyMemoryChanged()
+                refreshMemoryStateInternal()
+                session.setStatusMessage("Translation rejected and excluded from lookup.")
+            } else {
+                session.setStatusMessage(res.exceptionOrNull()?.message ?: "Rejection failed.")
+            }
+        }
+    }
+
+    fun markNeedsReview(id: String, note: String = "Flagged for native-speaker review") {
+        viewModelScope.launch(Dispatchers.IO) {
+            val repo = TribeTalkTranslator.getMemoryRepository() ?: return@launch
+            val res = repo.markNeedsReview(id, note)
+            if (res.isSuccess) {
+                TribeTalkTranslator.notifyMemoryChanged()
+                refreshMemoryStateInternal()
+                session.setStatusMessage("Flagged entry as Needs Review.")
+            }
+        }
+    }
+
+    fun deleteUserEntry(id: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val repo = TribeTalkTranslator.getMemoryRepository() ?: return@launch
+            if (repo.deleteUserEntry(id)) {
+                TribeTalkTranslator.notifyMemoryChanged()
+                refreshMemoryStateInternal()
+                session.setStatusMessage("Removed teacher entry.")
+            } else {
+                session.setStatusMessage("Built-in curated entries cannot be deleted; use Reject to hide them.")
+            }
+        }
+    }
+
+    fun clearUserEntries() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val repo = TribeTalkTranslator.getMemoryRepository() ?: return@launch
+            val count = repo.clearUserEntries()
+            TribeTalkTranslator.notifyMemoryChanged()
+            refreshMemoryStateInternal()
+            session.setStatusMessage("Cleared $count local teacher/imported entries. Curated baseline preserved.")
+        }
+    }
+
+    fun buildExportCsv(userOnly: Boolean): String {
+        val repo = TribeTalkTranslator.getMemoryRepository() ?: return ""
+        return repo.exportToCsv(userOnly = userOnly)
+    }
+
+    fun importCsvContent(csvContent: String, onDone: ((CsvImportReport) -> Unit)? = null) {
+        viewModelScope.launch(Dispatchers.IO) {
+            TribeTalkTranslator.initialize(getApplication())
+            val repo = TribeTalkTranslator.getMemoryRepository()
+            val report = repo?.importFromCsv(csvContent, importAsPendingReview = true)
+                ?: CsvImportReport(0, 0, 0, 0, 0, errorMessage = "Translation memory not initialized.")
+            if (report.imported > 0) {
+                TribeTalkTranslator.notifyMemoryChanged()
+                refreshMemoryStateInternal()
+            }
+            session.setStatusMessage(
+                report.errorMessage
+                    ?: "Imported ${report.imported} entries (pending review). Skipped duplicates: ${report.skippedDuplicates}, malformed: ${report.malformedRows}, unsupported language: ${report.invalidLanguageRows}, blank: ${report.blankRows}."
+            )
+            withContext(Dispatchers.Main) {
+                onDone?.invoke(report)
+            }
+        }
     }
 
     override fun onCleared() {
         super.onCleared()
-        onnxConformerAsr.release()
+        speechInputController.release()
         ttsManager.shutdown()
         NativePipeline.releaseAll()
     }

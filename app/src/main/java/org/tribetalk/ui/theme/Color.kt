@@ -15,6 +15,7 @@ val EduPrimaryContainer = Color(0xFFF0FDFA) // Ultra-soft Teal Canvas Tint
 
 // 2. Secondary & Competency Accents
 val EduIndigo = Color(0xFF4F46E5)           // Learning Indigo (Literacy, Vocabulary)
+val EduIndigoDark = Color(0xFF312E81)       // Deep Indigo (Primary Navigation, Structure)
 val EduIndigoLight = Color(0xFFEEF2FF)      // Soft Indigo Tint (Literacy Badges)
 val EduAmber = Color(0xFFD97706)            // Sunshine Amber (Phonics, Solutions, Streaks)
 val EduAmberLight = Color(0xFFFEF3C7)       // Soft Amber Tint (Solution Cards, Guides)

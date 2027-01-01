@@ -645,4 +645,9 @@ class FlnViewModel(application: Application) : AndroidViewModel(application) {
     fun planActivityFromPrompt(topic: String, grade: FlnGrade = _worksheetConfig.value.grade) {
         generateWorksheetFromTopic(topic)
     }
+
+    override fun onCleared() {
+        super.onCleared()
+        ttsManager.shutdown()
+    }
 }

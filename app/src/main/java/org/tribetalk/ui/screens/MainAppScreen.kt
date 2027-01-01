@@ -4,9 +4,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Style
-import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.automirrored.rounded.FactCheck
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,17 +17,18 @@ import androidx.compose.ui.unit.sp
 import org.tribetalk.ui.theme.*
 
 enum class AppTab(val title: String, val icon: ImageVector) {
-    TRANSLATOR("Translator", Icons.Rounded.Translate),
-    FLASHCARDS("Flashcards", Icons.Rounded.Style),
-    WORKSHEETS("Worksheets", Icons.Rounded.Description)
+    TRANSLATOR("Translate", Icons.Rounded.Translate),
+    MEMORY("Memory", Icons.AutoMirrored.Rounded.FactCheck),
+    FLASHCARDS("Cards", Icons.Rounded.Style),
+    WORKSHEETS("Sheets", Icons.Rounded.Description),
+    SETTINGS("Settings", Icons.Rounded.Settings)
 }
 
 /**
  * Top-level adaptive container for TribeTalk.
- * - In landscape or on wide/tablet screens (>= 840dp or horizontal orientation):
- *   Uses a vertical NavigationRail pinned to the left edge to save vertical height.
- * - In compact portrait phone mode:
- *   Uses standard bottom NavigationBar.
+ * - Uses Deep Indigo for primary navigation structure.
+ * - Landscape / tablets (>= 840dp): left vertical NavigationRail.
+ * - Compact portrait phones: bottom NavigationBar.
  */
 @Composable
 fun MainAppScreen(
@@ -39,8 +39,36 @@ fun MainAppScreen(
     var currentTab by remember { mutableStateOf(AppTab.TRANSLATOR) }
     val windowSizeInfo = rememberWindowSizeInfo()
 
-    val useNavigationRail = windowSizeInfo.isLandscape || 
+    val useNavigationRail = windowSizeInfo.isLandscape ||
         windowSizeInfo.widthClass == WindowWidthSizeClass.EXPANDED
+
+    val content: @Composable () -> Unit = {
+        when (currentTab) {
+            AppTab.TRANSLATOR -> {
+                HomeScreen(
+                    viewModel = translationViewModel,
+                    flnViewModel = flnViewModel,
+                    onNavigateToFlashcards = { currentTab = AppTab.FLASHCARDS },
+                    onNavigateToWorksheets = { currentTab = AppTab.WORKSHEETS }
+                )
+            }
+            AppTab.MEMORY -> {
+                TranslationMemoryScreen(viewModel = translationViewModel)
+            }
+            AppTab.FLASHCARDS -> {
+                FlashcardsScreen(
+                    flnViewModel = flnViewModel,
+                    onNavigateToWorksheets = { currentTab = AppTab.WORKSHEETS }
+                )
+            }
+            AppTab.WORKSHEETS -> {
+                WorksheetsScreen(flnViewModel = flnViewModel)
+            }
+            AppTab.SETTINGS -> {
+                SettingsScreen(viewModel = translationViewModel)
+            }
+        }
+    }
 
     if (useNavigationRail) {
         Row(modifier = modifier.fillMaxSize()) {
@@ -49,7 +77,7 @@ fun MainAppScreen(
                 header = {
                     Surface(
                         shape = CircleShape,
-                        color = EduPrimaryLight,
+                        color = EduIndigoDark,
                         modifier = Modifier
                             .padding(vertical = 12.dp)
                             .size(42.dp)
@@ -58,8 +86,8 @@ fun MainAppScreen(
                             Text(
                                 text = "TT",
                                 fontWeight = FontWeight.ExtraBold,
-                                color = EduPrimaryDark,
-                                fontSize = 16.sp
+                                color = PureWhite,
+                                fontSize = 15.sp
                             )
                         }
                     }
@@ -67,30 +95,26 @@ fun MainAppScreen(
                 modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Spacer(modifier = Modifier.weight(1f))
-                AppTab.values().forEach { tab ->
+                AppTab.entries.forEach { tab ->
                     val isSelected = currentTab == tab
                     NavigationRailItem(
                         selected = isSelected,
                         onClick = { currentTab = tab },
-                        icon = {
-                            Icon(
-                                imageVector = tab.icon,
-                                contentDescription = tab.title
-                            )
-                        },
+                        icon = { Icon(imageVector = tab.icon, contentDescription = tab.title) },
                         label = {
                             Text(
                                 text = tab.title,
                                 style = MaterialTheme.typography.labelSmall,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1
                             )
                         },
                         colors = NavigationRailItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                            selectedIconColor = EduIndigoDark,
+                            selectedTextColor = EduIndigoDark,
+                            indicatorColor = EduIndigoLight,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
                         )
                     )
                 }
@@ -102,27 +126,7 @@ fun MainAppScreen(
                     .weight(1f)
                     .fillMaxHeight()
             ) {
-                when (currentTab) {
-                    AppTab.TRANSLATOR -> {
-                        HomeScreen(
-                            viewModel = translationViewModel,
-                            flnViewModel = flnViewModel,
-                            onNavigateToFlashcards = { currentTab = AppTab.FLASHCARDS },
-                            onNavigateToWorksheets = { currentTab = AppTab.WORKSHEETS }
-                        )
-                    }
-                    AppTab.FLASHCARDS -> {
-                        FlashcardsScreen(
-                            flnViewModel = flnViewModel,
-                            onNavigateToWorksheets = { currentTab = AppTab.WORKSHEETS }
-                        )
-                    }
-                    AppTab.WORKSHEETS -> {
-                        WorksheetsScreen(
-                            flnViewModel = flnViewModel
-                        )
-                    }
-                }
+                content()
             }
         }
     } else {
@@ -137,30 +141,26 @@ fun MainAppScreen(
                         color = MaterialTheme.colorScheme.outline
                     )
                 ) {
-                    AppTab.values().forEach { tab ->
+                    AppTab.entries.forEach { tab ->
                         val isSelected = currentTab == tab
                         NavigationBarItem(
                             selected = isSelected,
                             onClick = { currentTab = tab },
-                            icon = {
-                                Icon(
-                                    imageVector = tab.icon,
-                                    contentDescription = tab.title
-                                )
-                            },
+                            icon = { Icon(imageVector = tab.icon, contentDescription = tab.title) },
                             label = {
                                 Text(
                                     text = tab.title,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1
                                 )
                             },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.primary,
-                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                selectedIconColor = EduIndigoDark,
+                                selectedTextColor = EduIndigoDark,
+                                indicatorColor = EduIndigoLight,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
                             )
                         )
                     }
@@ -172,27 +172,7 @@ fun MainAppScreen(
                     .fillMaxSize()
                     .padding(paddingValues)
             ) {
-                when (currentTab) {
-                    AppTab.TRANSLATOR -> {
-                        HomeScreen(
-                            viewModel = translationViewModel,
-                            flnViewModel = flnViewModel,
-                            onNavigateToFlashcards = { currentTab = AppTab.FLASHCARDS },
-                            onNavigateToWorksheets = { currentTab = AppTab.WORKSHEETS }
-                        )
-                    }
-                    AppTab.FLASHCARDS -> {
-                        FlashcardsScreen(
-                            flnViewModel = flnViewModel,
-                            onNavigateToWorksheets = { currentTab = AppTab.WORKSHEETS }
-                        )
-                    }
-                    AppTab.WORKSHEETS -> {
-                        WorksheetsScreen(
-                            flnViewModel = flnViewModel
-                        )
-                    }
-                }
+                content()
             }
         }
     }
